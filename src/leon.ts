@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/leon.glb?url';
+import { styleCharacter } from './toon.ts';
 
 export const HEIGHT = 1.75;
 const CLIPS = { idle: 'Reposo', walk: 'Caminar', run: 'Correr' };
@@ -16,7 +17,7 @@ export async function loadLeon() {
   const scale = HEIGHT / (bounds.max.y - bounds.min.y);
   model.scale.multiplyScalar(scale);
   model.position.y = -bounds.min.y * scale;
-  model.traverse((object) => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
+  styleCharacter(model, 0.012);
   const root = new THREE.Group().add(model);
 
   const mixer = new THREE.AnimationMixer(model);

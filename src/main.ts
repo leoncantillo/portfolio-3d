@@ -2,6 +2,10 @@ import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { buildScenery } from './scenery.ts';
 import { HEIGHT, loadLeon, type Gait } from './leon.ts';
+import { createEnvironment } from './environment.ts';
+import { createGrass } from './grass.ts';
+import { loadPlaza } from './plaza.ts';
+import { focus } from './toon.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -18,17 +22,12 @@ async function start() {
   document.body.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf2d9ae);
-  scene.fog = new THREE.Fog(0xf2d9ae, 45, 110);
-  scene.add(new THREE.HemisphereLight(0xfff1d6, 0x344f38, 1.6));
-  const sun = new THREE.DirectionalLight(0xffd9a0, 2.2);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25 });
-  scene.add(sun, sun.target);
+  const environment = createEnvironment(scene);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  const canopies = buildScenery(scene, physics, RAPIER);
+  const forest = buildScenery(scene, physics, RAPIER);
+  await loadPlaza(scene, physics, RAPIER, forest);
+  const grass = createGrass(scene);
 
   const radius = 0.35;
   const half = HEIGHT / 2 - radius;
@@ -72,11 +71,11 @@ async function start() {
   const target = new THREE.Vector3();
   const eye = new THREE.Vector3();
   let zoom = 0;
+  // The camera rises for a moment on arriving at a zone, then comes back down.
+  let zoneId = zoneAt(spawn.x, spawn.z)?.id;
+  let sinceArrival = Infinity;
   let fall = 0;
   let first = true;
-  const sightline = new THREE.Line3();
-  const closest = new THREE.Vector3();
-
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const delta = Math.min(timer.getDelta(), 0.05);
@@ -110,24 +109,20 @@ async function start() {
 
     const zone = zoneAt(next.x, next.z);
     zoneLabel.textContent = zone?.name ?? 'Bosque';
-    // Hybrid camera: pulls up and back to show a zone.
-    zoom = THREE.MathUtils.damp(zoom, zone ? 1 : 0, 2, delta);
+    if (zone && zone.id !== zoneId) sinceArrival = 0;
+    zoneId = zone?.id;
+    sinceArrival += delta;
+    zoom = THREE.MathUtils.damp(zoom, sinceArrival < 3 ? 1 : 0, 1.6, delta);
     target.set(next.x, next.y + 0.5, next.z);
-    eye.set(0, 4.5 + zoom * 4, 7.5 + zoom * 5).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
+    eye.set(0, 3.4 + zoom * 4, 6.4 + zoom * 5).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 1);
     if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));
     first = false;
     camera.lookAt(target);
-    // Hide the tree tops that would cover León.
-    sightline.set(camera.position, target);
-    for (const canopy of canopies) {
-      sightline.closestPointToPoint(canopy.position, true, closest);
-      const reach = (canopy.geometry as THREE.IcosahedronGeometry).parameters.radius + 1.5;
-      canopy.visible = closest.distanceTo(canopy.position) > reach;
-    }
-    sun.position.set(next.x + 18, next.y + 22, next.z + 10);
-    sun.target.position.copy(target);
+    focus.value.copy(target);
+    grass.update(delta, next.x, next.z);
+    environment.update(delta, next);
     renderer.render(scene, camera);
   });
 }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuilds src/assets/leon.glb from the .blend source. Needs Blender on the PATH.
+# Rebuilds the GLB files in src/assets. Needs Blender on the PATH.
 set -e
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
@@ -9,3 +9,6 @@ npx gltf-transform optimize "$tmp/leon.glb" src/assets/leon.glb \
   --compress meshopt --texture-compress webp --texture-size 1024 \
   --simplify true --simplify-ratio 0.3 --simplify-error 0.001 \
   --join false --flatten false --instance false --palette false
+blender -b --factory-startup --python-exit-code 1 --python tools/build_plaza.py -- "$tmp/plaza.glb" >/dev/null
+npx gltf-transform optimize "$tmp/plaza.glb" src/assets/plaza.glb \
+  --compress meshopt --simplify false --join false --flatten false --instance false --palette false

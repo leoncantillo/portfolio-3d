@@ -31,7 +31,7 @@ async function start() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const forest = buildScenery(scene, physics, RAPIER);
-  await loadPlaza(scene, physics, RAPIER, forest);
+  const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   const grass = createGrass(scene);
 
   const radius = 0.35;
@@ -144,6 +144,7 @@ async function start() {
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
     environment.update(delta, next);
+    updatePlaza(delta);
     renderer.render(scene, camera);
   });
 }

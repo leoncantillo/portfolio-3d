@@ -119,12 +119,26 @@ leaves(T + 'Crown', (0, 0, 6.6), 2.0, 26, 0.95)
 for k in range(3):
     pts = [(math.cos(k * 2.1 + i * 0.75) * (1.0 - i * 0.06), math.sin(k * 2.1 + i * 0.75) * (1.0 - i * 0.06),
             0.05 + i * 0.5) for i in range(9)]
-    tube(T, 'cable', pts, (0.035, 0.035), 5)
-box(T, 'wood', (0, -0.82, 2.1), (0.5, 0.32, 0.55), bevel=0.04)
-box(T, 'roof', (0, -0.86, 2.45), (0.66, 0.46, 0.08), rot=(0.2, 0, 0))
-box(T, 'glow', (-0.1, -0.99, 2.12), (0.07, 0.03, 0.07), bevel=0)
-box(T, 'glow', (0.1, -0.99, 2.12), (0.07, 0.03, 0.07), bevel=0)
-box(T, 'metal', (0.2, -0.82, 2.72), (0.03, 0.03, 0.45), rot=(0, 0.35, 0), bevel=0)
+    tube(T, 'cable', pts, (0.07, 0.07), 6)
+    for i in (2, 5):
+        cone(T, 'metal', pts[i], 0.12, 0.12, 0.09, 8)
+# Junction box at the foot of the trunk, inside its collision circle.
+box(T, 'metal', (0.55, -1.05, 0.45), (0.56, 0.3, 0.7), bevel=0.05)
+box(T, 'screen', (0.55, -1.215, 0.5), (0.4, 0.03, 0.46), bevel=0)
+for i, x in enumerate((0.42, 0.55, 0.68)):
+    cone(T, 'brass', (x, -1.25, 0.34), 0.045, 0.045, 0.09, 8, rot=(math.pi / 2, 0, 0))
+    tube(T, 'cable', [(x, -1.27, 0.34), (x, -1.34, 0.18), (x + (i - 1) * 0.16, -1.22, -0.05)], (0.035, 0.035), 5)
+box(T, 'glow', (0.45, -1.235, 0.66), (0.06, 0.02, 0.06), bevel=0)
+# Router: pale case, two antennas, a row of ports and status lights.
+box(T, 'cream', (0, -0.9, 2.1), (1.05, 0.34, 0.46), bevel=0.06)
+box(T, 'screen', (0, -1.075, 2.0), (0.92, 0.03, 0.17), bevel=0)
+for i in range(5):
+    box(T, 'brass', (-0.32 + i * 0.16, -1.095, 2.0), (0.09, 0.02, 0.08), bevel=0)
+for i in range(4):
+    box(T, 'warm' if i == 3 else 'glow', (-0.3 + i * 0.13, -1.08, 2.22), (0.06, 0.02, 0.06), bevel=0)
+for side in (-1, 1):
+    tube(T, 'screen', [(side * 0.42, -0.9, 2.3), (side * 0.66, -0.92, 3.05)], (0.05, 0.035), 6)
+    cone(T, 'screen', (side * 0.45, -0.9, 2.37), 0.085, 0.075, 0.14, 8)
 
 # Fountain: stone basin, two tiers and a wooden gear that turns water into charge.
 F = 'Fountain'
@@ -138,7 +152,18 @@ cone(F, 'stone', (0, 0, 0.75), 0.34, 0.22, 1.1, 8)
 cone(F, 'stone', (0, 0, 1.38), 0.25, 0.75, 0.25, 10)
 cone(F, 'water', (0, 0, 1.53), 0.66, 0.66, 0.03, 20)
 cone(F, 'stone', (0, 0, 1.75), 0.13, 0.1, 0.45, 6)
-blob(F, 'glow', (0, 0, 2.12), 0.17, jitter=0, subdivisions=1, size=(1, 1, 1.4))
+for _ in range(15):
+    rng.random()  # what the old crystal drew, so rocks, bushes and trees keep their shapes
+box(F, 'metal', (0, 0.14, 2.05), (0.11, 0.09, 0.75))
+G = 'Turbine'  # built around its own axle; the game places and spins it
+cone(G, 'metal', (0, 0, 0), 0.13, 0.13, 0.2, 10, rot=(math.pi / 2, 0, 0))
+cone(G, 'brass', (0, 0, 0), 0.4, 0.4, 0.09, 20, rot=(math.pi / 2, 0, 0))
+for i in range(10):
+    a = i * math.tau / 10
+    box(G, 'brass', (math.cos(a) * 0.43, 0, math.sin(a) * 0.43), (0.14, 0.09, 0.15), rot=(0, -a, 0), bevel=0.015)
+for i in range(5):
+    a = i * math.tau / 5
+    cone(G, 'metal', (math.cos(a) * 0.24, 0, math.sin(a) * 0.24), 0.08, 0.08, 0.11, 10, rot=(math.pi / 2, 0, 0))
 
 B = 'Bench'
 for i in range(3):
@@ -155,11 +180,22 @@ box(L, 'metal', (0.34, 0, 2.1), (0.03, 0.03, 0.18), bevel=0)
 cone(L, 'roof', (0.34, 0, 2.02), 0.24, 0.04, 0.16, 6)
 cone(L, 'warm', (0.34, 0, 1.83), 0.11, 0.15, 0.24, 6)
 cone(L, 'metal', (0.34, 0, 1.69), 0.08, 0.12, 0.05, 6)
+box(L, 'metal', (0.04, 0, 2.2), (0.06, 0.06, 0.3), bevel=0)
+box(L, 'metal', (0.02, 0, 2.38), (0.66, 0.5, 0.04), rot=(0.55, 0, 0), bevel=0.01)
+box(L, 'screen', (0.02, -0.014, 2.403), (0.58, 0.42, 0.02), rot=(0.55, 0, 0), bevel=0)
+box(L, 'metal', (0.02, -0.021, 2.415), (0.03, 0.42, 0.012), rot=(0.55, 0, 0), bevel=0)
 tube(L, 'cable', [(0.09, 0, 0.2), (-0.11, 0.02, 0.9), (0.06, -0.08, 1.5), (0.07, 0.02, 2.05)], (0.012, 0.012), 4)
 
 S = 'Signpost'
 tube(S, 'bark', [(0, 0, -0.1), (0.02, 0, 1.3), (0, 0, 2.55)], (0.11, 0.07), 7)
-cone(S, 'glow', (0, 0, 2.7), 0.11, 0.0, 0.22, 5)
+tube(S, 'metal', [(0, 0, 2.5), (0, 0, 3.0)], (0.035, 0.035), 6)
+W = 'Anemometer'  # spins in the game
+cone(W, 'metal', (0, 0, 0), 0.08, 0.08, 0.1, 8)
+for i in range(3):
+    a = i * math.tau / 3
+    end = (math.cos(a) * 0.42, math.sin(a) * 0.42, 0)
+    tube(W, 'metal', [(0, 0, 0), end], (0.022, 0.022), 5)
+    cone(W, 'brass', end, 0.13, 0.02, 0.17, 9, rot=(math.pi / 2, 0, a))
 for i in range(5):
     a = i * math.tau / 5
     blob(S, 'stone_dark', (math.cos(a) * 0.22, math.sin(a) * 0.22, 0.03), 0.12, subdivisions=1)
@@ -178,8 +214,29 @@ for side in (-1, 1):
         box(K, 'roof' if i % 2 else 'roof_dark', (-0.8 + i * 0.4, side * 0.4, 2.3),
             (0.39, 0.95, 0.09), rot=(-side * 0.48, 0, 0))
 box(K, 'bark', (0, 0, 2.54), (2.1, 0.14, 0.12))
-box(K, 'metal', (-0.1, -0.2, 1.4), (0.62, 0.1, 0.44), rot=(-0.15, 0, 0), bevel=0.04)
-box(K, 'glow', (-0.1, -0.262, 1.41), (0.5, 0.02, 0.32), rot=(-0.15, 0, 0), bevel=0)
+TILT = 0.15
+
+
+def on_screen(mat, dx, dz, width, height, lift):
+    """A flat piece of the interface, dx and dz from the centre of the tilted screen."""
+    y = -0.2 - (0.05 + lift) * math.cos(TILT) + dz * math.sin(TILT)
+    z = 1.53 - (0.05 + lift) * math.sin(TILT) + dz * math.cos(TILT)
+    box(K, mat, (-0.1 + dx, y, z), (width, 0.012, height), rot=(-TILT, 0, 0), bevel=0)
+
+
+box(K, 'metal', (-0.1, -0.2, 1.53), (0.9, 0.09, 0.64), rot=(-TILT, 0, 0), bevel=0.04)
+box(K, 'metal', (-0.1, -0.17, 1.2), (0.16, 0.1, 0.14), bevel=0.02)
+on_screen('screen', 0, 0, 0.8, 0.54, 0)
+on_screen('cream', -0.12, -0.02, 0.48, 0.4, 0.008)
+on_screen('brass', -0.12, 0.15, 0.48, 0.07, 0.016)
+for i, width in enumerate((0.34, 0.26, 0.38, 0.2)):
+    on_screen('screen', -0.17 + (width - 0.34) / 2, 0.06 - i * 0.07, width, 0.028, 0.016)
+for i in range(3):
+    on_screen('glow', 0.27, 0.15 - i * 0.13, 0.15, 0.08, 0.008)
+box(K, 'screen', (-0.14, -0.55, 1.17), (0.72, 0.28, 0.06), bevel=0.01)
+for row in range(3):
+    for column in range(9):
+        box(K, 'cream', (-0.44 + column * 0.075, -0.63 + row * 0.08, 1.21), (0.055, 0.055, 0.025), bevel=0)
 cone(K, 'roof', (0.55, -0.25, 1.24), 0.09, 0.1, 0.2, 8)
 tube(K, 'cable', [(0.2, 0.1, 1.15), (0.75, 0.5, 1.2), (0.86, 0.55, 2.0), (0.4, 0.2, 2.6), (0, 0, 2.95)], (0.022, 0.022), 4)
 cone(K, 'metal', (0, 0, 3.02), 0.02, 0.3, 0.16, 10, rot=(0.6, 0, 0))
@@ -196,7 +253,7 @@ for i in range(9):
 
 for x, y, h in ((0, 0, 0.36), (0.22, 0.1, 0.24), (-0.18, 0.14, 0.18), (0.04, -0.22, 0.15), (-0.2, -0.12, 0.27)):
     cone('Mushrooms', 'cream', (x, y, h / 2), 0.04, 0.03, h, 6)
-    cone('Mushrooms', 'glow', (x, y, h + 0.04), h * 0.42, 0.01, 0.11, 7)
+    cone('Mushrooms', 'shroom', (x, y, h + 0.04), h * 0.42, 0.01, 0.11, 7)
 
 # Forest trees, instanced by the game.
 P = 'Pine'

@@ -39,10 +39,28 @@
     #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }
     #ficha-body .meta { color: #5c6b5e; margin: 0 0 10px; }
     #ficha-body .lead { font-weight: 600; }
-    #ficha-body .cover, #ficha-body .gallery img { width: 100%; border-radius: 8px; display: block; }
-    #ficha-body .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    #ficha-body .cover { width: 100%; border-radius: 8px; display: block; }
     #ficha-body .tags span { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 9px; border-radius: 12px; background: #d9d2bd; font-size: 13px; }
     #ficha-body .links a { color: #7a3420; font-weight: 700; margin-right: 14px; }
+    dialog.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: #000000ee; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 0; }
+    dialog.viewer .stage { display: grid; place-items: center; width: 100%; flex: 1; min-height: 0; overflow: hidden; }
+    dialog.viewer .stage img { max-width: 92vw; max-height: 72dvh; object-fit: contain; transition: transform 0.2s ease; cursor: zoom-in; user-select: none; }
+    dialog.viewer .arrow { position: absolute; top: 40%; width: 52px; height: 52px; border: 0; border-radius: 26px; background: #0007; color: #fff; font-size: 34px; cursor: pointer; }
+    dialog.viewer .arrow.prev { left: 8px; } dialog.viewer .arrow.next { right: 8px; }
+    dialog.viewer .close { position: absolute; top: 8px; right: 8px; }
+    dialog.viewer .thumbs { display: flex; gap: 8px; max-width: 92vw; overflow-x: auto; padding: 12px 0; }
+    dialog.viewer .thumbs button { flex: none; width: 60px; height: 60px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; opacity: 0.5; cursor: pointer; }
+    dialog.viewer .thumbs button[aria-current="true"] { border-color: #fff; opacity: 1; }
+    dialog.viewer .thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; display: block; }
+    #ficha-body .carousel { position: relative; margin-top: 12px; aspect-ratio: 4 / 3; background: #1d2b1f; border-radius: 8px; overflow: hidden; touch-action: pan-y; }
+    #ficha-body .carousel__track { display: flex; height: 100%; transition: transform 0.6s ease; }
+    #ficha-body .carousel__slide { flex: none; width: 100%; height: 100%; }
+    #ficha-body .carousel__slide img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; display: block; user-select: none; }
+    #ficha-body .carousel__arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 22px; background: #0008; color: #fff; font-size: 26px; cursor: pointer; }
+    #ficha-body .carousel__arrow--prev { left: 6px; } #ficha-body .carousel__arrow--next { right: 6px; }
+    #ficha-body .carousel__dots { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+    #ficha-body .carousel__dots button { width: 10px; height: 10px; padding: 0; border: 1px solid #888; border-radius: 5px; background: #fff; cursor: pointer; }
+    #ficha-body .carousel__dots button[aria-current="true"] { background: #1d2b1f; }
     dialog .close { position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; width: 44px; height: 44px; border: 0; border-radius: 22px;
       background: #1d2b1fe6; color: #f4efe2; font-size: 22px; cursor: pointer; }
     @media (pointer: coarse) {
@@ -63,6 +81,13 @@
   <dialog id="ficha" aria-label="Ficha del proyecto">
     <button class="close" type="button" aria-label="Cerrar la ficha">×</button>
     <div id="ficha-body"></div>
+  </dialog>
+  <dialog id="viewer" class="viewer" aria-label="Galería del proyecto">
+    <button class="close" type="button" aria-label="Cerrar galería">×</button>
+    <button class="arrow prev" type="button" aria-label="Imagen anterior">‹</button>
+    <div class="stage"><img alt=""></div>
+    <button class="arrow next" type="button" aria-label="Imagen siguiente">›</button>
+    <div class="thumbs"></div>
   </dialog>
   <div id="stick" aria-label="Joystick para caminar"><i></i></div>
   <script type="module" src="/src/main.ts"></script>

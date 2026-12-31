@@ -4,6 +4,7 @@ import { litMap } from './toon.ts';
 import { MEDIA_BASE, type Project } from './projects.ts';
 import { STANDS } from './layout.ts';
 import type { Point } from './world.ts';
+import type { Workshop } from './workshop.ts';
 
 const REACH = 2.4;
 
@@ -23,12 +24,30 @@ export function createStands(scene: THREE.Scene, height: (x: number, z: number) 
     screen.position.z = 0.0;
     group.add(board, screen);
     scene.add(group);
-    return { screen, at: [x, z] as Point };
+    return { group, screen, at: [x, z] as Point };
   });
+  let projects: Project[] = [];
+  let figures: Workshop | null = null;
+  const figureAt: (THREE.Object3D | undefined)[] = [];
+
+  /** Stands the figure of each project in front of its screen; projects without one keep the plain screen. */
+  const place = () => {
+    screens.forEach(({ group }, index) => {
+      figureAt[index]?.removeFromParent();
+      figureAt[index] = undefined;
+      const figure = figures && projects[index] ? figures.figure(projects[index].slug) : null;
+      if (!figure) return;
+      // The figure stands on the block, in front of the screen (towards the plaza).
+      figure.position.set(0, -0.45, 0.45);
+      group.add(figure);
+      figureAt[index] = figure;
+    });
+  };
 
   return {
     /** Puts each project's cover on a stand, in order. Extra stands stay blank. */
-    show(projects: Project[]) {
+    show(list: Project[]) {
+      projects = list;
       screens.forEach(({ screen }, index) => {
         const project = projects[index];
         if (!project) return;
@@ -37,6 +56,12 @@ export function createStands(scene: THREE.Scene, height: (x: number, z: number) 
           screen.material = litMap(texture);
         });
       });
+      place();
+    },
+    /** Figures for the projects, once the workshop model is loaded. */
+    useFigures(workshop: Workshop) {
+      figures = workshop;
+      place();
     },
     /** Index of the stand within reach of (x, z), or null. */
     nearest(x: number, z: number): number | null {

@@ -5,6 +5,7 @@ import { HEIGHT, loadLeon, type Gait } from './leon.ts';
 import { createEnvironment } from './environment.ts';
 import { createGrass } from './grass.ts';
 import { loadPlaza } from './plaza.ts';
+import { createControls } from './touch.ts';
 import { focus } from './toon.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
@@ -14,15 +15,18 @@ const zoneLabel = document.getElementById('zone')!;
 
 async function start() {
   await RAPIER.init();
+  // Phones: fewer pixels and a smaller shadow map.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch) document.getElementById('help')!.textContent = 'Joystick: caminar (a fondo, correr) · Arrastra para girar';
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: !params.has('webgpu') });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   await renderer.init();
   document.body.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const environment = createEnvironment(scene);
+  const environment = createEnvironment(scene, touch ? 1024 : 2048);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const forest = buildScenery(scene, physics, RAPIER);
@@ -44,21 +48,23 @@ async function start() {
   const leon = await loadLeon();
   scene.add(leon.root);
 
-  const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 300);
-  addEventListener('resize', () => {
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+  const resize = () => {
     camera.aspect = innerWidth / innerHeight;
+    // Upright screens get a taller view so the sides are not cut off.
+    camera.fov = THREE.MathUtils.clamp(45 / Math.sqrt(Math.min(1, camera.aspect)), 45, 66);
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
-  });
+  };
+  addEventListener('resize', resize);
+  resize();
 
   const keys = new Set<string>();
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
   let yaw = Number(params.get('yaw') ?? 0);
-  renderer.domElement.addEventListener('pointermove', (event) => {
-    if (event.buttons) yaw -= event.movementX * 0.005;
-  });
+  const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005));
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
     // Lets a script walk León along the paths with the real colliders.
@@ -83,7 +89,10 @@ async function start() {
 
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
-    const gait: Gait = move.lengthSq() === 0 ? 'idle' : pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
+    const stick = controls.stick();
+    if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
+    const gait: Gait = move.lengthSq() === 0 ? 'idle'
+      : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
       move.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
       const heading = Math.atan2(move.x, move.z);

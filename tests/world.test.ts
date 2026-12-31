@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
 import { PLAZA } from '../src/layout.ts';
 import { createTrail } from '../src/trail.ts';
+import { readStick } from '../src/stick.ts';
 
 test('every path is walkable from end to end', () => {
   for (const path of PATHS) {
@@ -60,4 +61,10 @@ test('footprints appear where León stands and grow back', () => {
   assert.equal(worst(), 255);
   for (let frame = 0; frame < 600; frame++) trail.fade(1 / 60);
   assert.equal(worst(), 0);
+});
+
+test('the joystick ignores small touches, walks, and runs at full push', () => {
+  assert.deepEqual(readStick(3, 3, 60), { x: 0, z: 0, run: false });
+  assert.deepEqual(readStick(0, -30, 60), { x: 0, z: -1, run: false });
+  assert.deepEqual(readStick(90, 0, 60), { x: 1, z: 0, run: true });
 });

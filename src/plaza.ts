@@ -6,8 +6,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import modelUrl from './assets/plaza.glb?url';
 import { PLAZA, type Prop } from './layout.ts';
 import { createMapBoard } from './mapboard.ts';
-import { propMaterials, seeThrough, toon } from './toon.ts';
-import { ZONES, height, type Point } from './world.ts';
+import { litMap, propMaterials, seeThrough, toon } from './toon.ts';
+import { ZONES, height, nearestPathPoint, type Point } from './world.ts';
 
 export interface Tree { at: Point; scale: number; turn: number; kind: number }
 const FOREST = ['Pine', 'Oak', 'Birch'];
@@ -74,7 +74,12 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
       const copy = part.clone();
       copy.position.set(x, y, z);
       // The lantern arm and the other props face the middle of the plaza.
-      copy.rotation.y = name === 'Lantern' ? Math.atan2(z, -x) : turn;
+      if (name === 'Lantern') {
+        const [px, pz] = nearestPathPoint(x, z);
+        copy.rotation.y = Math.atan2(-(pz - z), px - x);
+      } else {
+        copy.rotation.y = turn;
+      }
       copy.scale.setScalar(scale);
       scene.add(copy);
     }
@@ -132,7 +137,7 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
     board.add(plank);
     const map = sign(name.replace(/^(La|El) /, '').toUpperCase());
     for (const side of [1, -1]) {
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), seeThrough(new THREE.MeshBasicNodeMaterial({ map })));
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), seeThrough(litMap(map)));
       label.position.set(0.62, 0, side * 0.032);
       label.rotation.y = side > 0 ? 0 : Math.PI;
       board.add(label);

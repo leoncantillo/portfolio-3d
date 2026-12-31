@@ -1,9 +1,56 @@
 // Shared look: cel shading, León's outline, glowing tech and see-through foliage.
 import * as THREE from 'three/webgpu';
 import { bool, cameraPosition, clamp, dot, float, fract, length, materialColor, mix, normalLocal, normalWorld,
-  positionLocal, positionWorld, screenCoordinate, sin, smoothstep, step, time, uniform, vec2, vec3 } from 'three/tsl';
+  positionLocal, positionWorld, screenCoordinate, sin, smoothstep, step, texture, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import type { Point } from './world.ts';
 
+/** Direction the light comes from: the sun by day, the moon by night. Set by environment.ts. */
 export const SUN = new THREE.Vector3(16, 15, 11).normalize();
+/** 0 by day, 1 at night: lamps and the warm tint follow it. */
+export const nightAmount = uniform(0);
+/** Multiplier for unlit surfaces (León, signs), dimmer at night. */
+export const tint = uniform(new THREE.Vector3(1, 1, 1));
+
+// Light pools under the lamps, painted once: each lamp lights about 2 m around it.
+const POOL = 128;
+const POOL_EXTENT = 96; // metres covered, centred on the plaza
+const pools = new THREE.DataTexture(new Uint8Array(POOL * POOL * 4), POOL, POOL, THREE.RGBAFormat);
+pools.magFilter = pools.minFilter = THREE.LinearFilter;
+const LAMP_COLOR = vec3(1, 0.72, 0.4);
+
+export function paintLamps(lamps: readonly Point[]) {
+  const data = pools.image.data as Uint8Array;
+  for (let j = 0; j < POOL; j++) {
+    for (let i = 0; i < POOL; i++) {
+      const x = ((i + 0.5) / POOL) * POOL_EXTENT - POOL_EXTENT / 2;
+      const z = ((j + 0.5) / POOL) * POOL_EXTENT - POOL_EXTENT / 2;
+      let light = 0;
+      for (const [lx, lz] of lamps) light = Math.max(light, Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / 7));
+      const k = (j * POOL + i) * 4;
+      data[k] = data[k + 1] = data[k + 2] = Math.round(light * 255);
+      data[k + 3] = 255;
+    }
+  }
+  pools.needsUpdate = true;
+}
+
+const lampLight = () => texture(pools, positionWorld.xz.add(POOL_EXTENT / 2).div(POOL_EXTENT)).r;
+
+/** Makes a surface glow with the lamps' light at night. */
+export function nightGlow<T extends THREE.MeshToonNodeMaterial>(material: T) {
+  material.emissiveNode = LAMP_COLOR.mul(lampLight().mul(nightAmount).mul(0.4));
+  return material;
+}
+
+/** A signboard or screen drawn with a texture: unlit, so it follows the tint. */
+export function litMap(map: THREE.Texture) {
+  return new THREE.MeshBasicNodeMaterial({ colorNode: vec4(texture(map).xyz.mul(tint), 1) });
+}
+
+/** Lantern glass: dim by day, bright at night. */
+export function warmGlass() {
+  return new THREE.MeshBasicNodeMaterial({ colorNode: vec3(1, 0.8, 0.5).mul(mix(float(0.6), float(1.8), nightAmount)) });
+}
 /** León's chest; foliage between it and the camera dissolves. */
 export const focus = uniform(new THREE.Vector3());
 
@@ -51,7 +98,7 @@ export function propMaterials(): Record<string, THREE.Material> {
     stone: toon(0xa9b2a3), stone_dark: toon(0x7f897d), metal: toon(0x6d7675),
     roof: toon(0x9a4f35), roof_dark: toon(0x7d3d2c), cream: toon(0xe8dcc0), moss: toon(0x78945b),
     leaf: toon(0x4f7544), leaf_dark: toon(0x344f38), leaf_light: toon(0x8aa857),
-    flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: flat(0xffcf7a),
+    flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: warmGlass(),
   };
   Object.values(solid).forEach(seeThrough);
   return { ...solid, water: waterMaterial() };
@@ -62,7 +109,8 @@ function cel(source: THREE.MeshStandardMaterial) {
   const material = new THREE.MeshBasicNodeMaterial({ color: source.color, map: source.map });
   const lit = dot(normalWorld.normalize(), uniform(SUN)).add(0.12);
   const shade = mix(vec3(0.55, 0.46, 0.44), vec3(1), smoothstep(0, 0.035, lit));
-  material.colorNode = materialColor.mul(mix(shade, vec3(1.1, 1.08, 1.06), smoothstep(0.9, 0.93, lit)));
+  material.colorNode = materialColor.mul(mix(shade, vec3(1.1, 1.08, 1.06), smoothstep(0.9, 0.93, lit)))
+    .mul(tint).add(LAMP_COLOR.mul(lampLight().mul(nightAmount).mul(0.3)));
   return material;
 }
 

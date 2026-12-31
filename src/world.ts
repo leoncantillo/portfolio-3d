@@ -80,3 +80,23 @@ export function isBlocked(x: number, z: number): boolean {
 
 export const zoneAt = (x: number, z: number): Zone | undefined =>
   ZONES.find(({ at, radius }) => Math.hypot(x - at[0], z - at[1]) <= radius);
+
+/** The point on the paths closest to (x, z): lanterns turn their arm towards it. */
+export function nearestPathPoint(x: number, z: number): Point {
+  let best: Point = [0, 0];
+  let bestDistance = Infinity;
+  for (const line of PATHS) {
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1];
+      const [bx, bz] = line[i];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      const px = ax + dx * t;
+      const pz = az + dz * t;
+      const distance = Math.hypot(x - px, z - pz);
+      if (distance < bestDistance) { bestDistance = distance; best = [px, pz]; }
+    }
+  }
+  return best;
+}

@@ -1,37 +1,65 @@
-// Warm late afternoon: sky, sun and fireflies.
+// Sky, sun or moon, fog and fireflies, following the time of day.
 import * as THREE from 'three/webgpu';
-import { mix, screenUV, smoothstep, vec3 } from 'three/tsl';
-import { SUN } from './toon.ts';
+import { mix, screenUV, smoothstep, uniform } from 'three/tsl';
+import { lightAt } from './daylight.ts';
+import { SUN, nightAmount, paintLamps, tint } from './toon.ts';
+import type { Point } from './world.ts';
 
 const SHADOW_HALF = 24;
+/** The light changes in steps this many seconds apart: small enough to look continuous. */
+const REFRESH = 20;
 
-export function createEnvironment(scene: THREE.Scene, shadowSize: number) {
+export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps: readonly Point[]) {
   const texel = (SHADOW_HALF * 2) / shadowSize;
-  scene.backgroundNode = mix(vec3(0.36, 0.52, 0.66), vec3(0.93, 0.66, 0.38), smoothstep(0, 0.45, screenUV.y));
+  const top = uniform(new THREE.Color());
+  const bottom = uniform(new THREE.Color());
+  scene.backgroundNode = mix(top, bottom, smoothstep(0, 0.45, screenUV.y));
   scene.fog = new THREE.Fog(0xf0cfa0, 38, 105);
-  scene.add(new THREE.HemisphereLight(0xe4ecf2, 0x6b7a4a, 1.9));
+  const hemisphere = new THREE.HemisphereLight(0xe4ecf2, 0x6b7a4a, 1.9);
+  scene.add(hemisphere);
   const sun = new THREE.DirectionalLight(0xffc57d, 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.normalBias = 0.04;
   Object.assign(sun.shadow.camera, { left: -SHADOW_HALF, right: SHADOW_HALF, top: SHADOW_HALF, bottom: -SHADOW_HALF });
   scene.add(sun, sun.target);
+  paintLamps(lamps);
 
   const fireflies = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.03),
     new THREE.MeshBasicNodeMaterial({ color: 0xfff0a8 }), 45);
   fireflies.frustumCulled = false;
+  fireflies.visible = false;
   scene.add(fireflies);
   const matrix = new THREE.Matrix4();
   let elapsed = 0;
+  let refreshedAt = -Infinity;
+
+  const apply = (hour: number) => {
+    const light = lightAt(hour);
+    SUN.set(...light.dir);
+    sun.color.set(light.sky.light);
+    sun.intensity = light.intensity;
+    hemisphere.color.set(light.sky.sky);
+    hemisphere.groundColor.set(light.sky.ground);
+    hemisphere.intensity = light.sky.skyIntensity;
+    scene.fog!.color.set(light.sky.fog);
+    top.value.set(light.sky.top);
+    bottom.value.set(light.sky.bottom);
+    nightAmount.value = light.sky.night;
+    tint.value.set(1 - 0.45 * light.sky.night, 1 - 0.35 * light.sky.night, 1 - 0.1 * light.sky.night);
+    fireflies.visible = light.sky.night > 0.05;
+  };
 
   return {
-    update(delta: number, at: { x: number; y: number; z: number }) {
+    update(delta: number, at: { x: number; y: number; z: number }, hour: number) {
       elapsed += delta;
+      if (elapsed - refreshedAt >= REFRESH) { refreshedAt = elapsed; apply(hour); }
       // Moving in whole texels keeps shadow edges from shimmering.
       const x = Math.round(at.x / texel) * texel;
       const z = Math.round(at.z / texel) * texel;
       sun.target.position.set(x, 0, z);
       sun.position.copy(sun.target.position).addScaledVector(SUN, 40);
+      if (!fireflies.visible) return;
       for (let i = 0; i < fireflies.count; i++) {
         const a = i * 2.39996;
         const r = 2 + ((i * 7) % 13);

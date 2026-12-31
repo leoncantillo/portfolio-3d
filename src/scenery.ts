@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
   ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
-import { toon, waterMaterial } from './toon.ts';
+import { nightGlow, toon, waterMaterial } from './toon.ts';
 import type { Tree } from './plaza.ts';
 import { PLAZA } from './layout.ts';
 
@@ -45,7 +45,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   const position = ground.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i)));
   ground.computeVertexNormals();
-  const terrain = new THREE.Mesh(ground, toon(0xffffff, { map: groundTexture(size) }));
+  const terrain = new THREE.Mesh(ground, nightGlow(toon(0xffffff, { map: groundTexture(size) })));
   terrain.receiveShadow = true;
   scene.add(terrain);
   physics.createCollider(rapier.ColliderDesc.trimesh(

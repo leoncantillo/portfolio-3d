@@ -17,7 +17,7 @@ async function start() {
   await RAPIER.init();
   // Phones: fewer pixels and a smaller shadow map.
   const touch = matchMedia('(pointer: coarse)').matches;
-  if (touch) document.getElementById('help')!.textContent = 'Joystick: caminar (a fondo, correr) · Arrastra para girar';
+  if (touch) document.getElementById('help')!.textContent = 'Joystick: caminar (a fondo, correr) · Arrastra para girar · Pellizca para acercar';
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: !params.has('webgpu') });
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -64,7 +64,11 @@ async function start() {
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
   let yaw = Number(params.get('yaw') ?? 0);
-  const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005));
+  // The player's zoom: camera distance factor.
+  let wanted = 1;
+  let distance = 1;
+  const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
+    (factor) => (wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6)));
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
     // Lets a script walk León along the paths with the real colliders.
@@ -76,7 +80,7 @@ async function start() {
   const move = new THREE.Vector3();
   const target = new THREE.Vector3();
   const eye = new THREE.Vector3();
-  let zoom = 0;
+  let rise = 0;
   // The camera rises for a moment on arriving at a zone, then comes back down.
   let zoneId = zoneAt(spawn.x, spawn.z)?.id;
   let sinceArrival = Infinity;
@@ -121,9 +125,11 @@ async function start() {
     if (zone && zone.id !== zoneId) sinceArrival = 0;
     zoneId = zone?.id;
     sinceArrival += delta;
-    zoom = THREE.MathUtils.damp(zoom, sinceArrival < 3 ? 1 : 0, 1.6, delta);
+    rise = THREE.MathUtils.damp(rise, sinceArrival < 3 ? 1 : 0, 1.6, delta);
     target.set(next.x, next.y + 0.5, next.z);
-    eye.set(0, 3.4 + zoom * 4, 6.4 + zoom * 5).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
+    distance = THREE.MathUtils.damp(distance, wanted, 10, delta);
+    eye.set(0, 3.4 + rise * 4, 6.4 + rise * 5).multiplyScalar(distance)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 1);
     if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));

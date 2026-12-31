@@ -2,7 +2,7 @@
 import type { Point } from './world.ts';
 
 export interface Prop {
-  model: 'GreatTree' | 'Fountain' | 'Bench' | 'Lantern' | 'Signpost' | 'Kiosk' | 'Rock' | 'Bush' | 'Mushrooms';
+  model: 'GreatTree' | 'Fountain' | 'Bench' | 'Lantern' | 'Signpost' | 'Kiosk' | 'Rock' | 'Bush' | 'Mushrooms' | 'MapBoard';
   at: Point;
   turn?: number;
   scale?: number;
@@ -17,11 +17,13 @@ export const PLAZA: Prop[] = [
   prop('GreatTree', -5.2, -7.4, { solid: 1.3 }),
   prop('Fountain', 4.8, 4.4, { solid: 1.7 }),
   prop('Kiosk', 5.6, -4.6, { turn: -0.5, solid: 1.2 }),
-  prop('Signpost', 2.1, 2.1, { solid: 0.2 }),
+  // Built in mapboard.ts, not in the GLB.
+  prop('MapBoard', 1.7, -3, { solid: 1.05 }),
+  prop('Signpost', 3.7, 2.2, { solid: 0.2 }),
   prop('Bench', -4.2, 3.6, { turn: 2.3, solid: 0.7 }),
   prop('Bench', 8.2, 5.6, { turn: -2, solid: 0.7 }),
   prop('Bench', -7.4, -1.2, { turn: 1.4, solid: 0.7 }),
-  ...[[2.2, -2.6], [-2.4, 1.9], [1.9, 7], [-2.3, -5.4], [8.2, -0.8], [-7.6, -2.9]]
+  ...[[3.9, -3.4], [-2.4, 1.9], [1.9, 7], [-2.3, -5.4], [8.2, -0.8], [-7.6, -2.9]]
     .map(([x, z]) => prop('Lantern', x, z, { solid: 0.18 })),
   prop('Mushrooms', -3.4, -6.3),
   prop('Mushrooms', -6.9, -8.6, { scale: 1.3 }),

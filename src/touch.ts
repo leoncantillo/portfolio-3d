@@ -1,12 +1,13 @@
-// Joystick on the left; dragging anywhere else turns the camera. Each finger is tracked apart.
+// Joystick on the left; elsewhere, drag to turn and pinch, wheel or +/- to zoom.
 import { readStick } from './stick.ts';
 
-export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => void) {
+/** onZoom receives a distance factor: above 1 moves the camera away. */
+export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => void, onZoom: (factor: number) => void) {
   const pad = document.getElementById('stick')!;
   const knob = pad.firstElementChild as HTMLElement;
   let stick = { x: 0, z: 0, run: false };
   let finger: number | null = null;
-  let drag: { id: number; x: number } | null = null;
+  const fingers = new Map<number, { x: number; y: number }>();
 
   const capture = (element: HTMLElement, id: number) => {
     try { element.setPointerCapture(id); } catch { /* synthetic pointers cannot be captured */ }
@@ -33,20 +34,47 @@ export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => 
     moveStick(event);
   });
   pad.addEventListener('pointermove', (event) => { if (event.pointerId === finger) moveStick(event); });
+  // One finger on the view turns the camera, two pinch to zoom.
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
   canvas.addEventListener('pointerdown', (event) => {
-    drag = { id: event.pointerId, x: event.clientX };
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     capture(canvas, event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerId !== drag?.id) return;
-    onTurn(event.clientX - drag.x);
-    drag.x = event.clientX;
+    const point = fingers.get(event.pointerId);
+    if (!point) return;
+    if (fingers.size === 1) {
+      onTurn(event.clientX - point.x);
+      point.x = event.clientX;
+      point.y = event.clientY;
+      return;
+    }
+    const before = spread();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const after = spread();
+    if (before > 0 && after > 0) onZoom(before / after);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     pad.addEventListener(type, (event) => { if ((event as PointerEvent).pointerId === finger) release(); });
-    canvas.addEventListener(type, (event) => { if ((event as PointerEvent).pointerId === drag?.id) drag = null; });
+    canvas.addEventListener(type, (event) => fingers.delete((event as PointerEvent).pointerId));
   }
-  addEventListener('blur', () => { release(); drag = null; });
+
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+    // A trackpad pinch arrives as a wheel with ctrlKey and small steps.
+    onZoom(Math.exp(pixels * (event.ctrlKey ? 0.01 : 0.0012)));
+  }, { passive: false });
+  // By character: + and - sit on other physical keys on a Spanish keyboard.
+  addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey) return;
+    if (event.key === '+' || event.key === '-') onZoom(event.key === '+' ? 1 / 1.15 : 1.15);
+  });
+  addEventListener('blur', () => { release(); fingers.clear(); });
 
   return { stick: () => stick };
 }

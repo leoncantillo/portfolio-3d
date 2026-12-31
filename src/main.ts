@@ -6,6 +6,7 @@ import { createEnvironment } from './environment.ts';
 import { createGrass } from './grass.ts';
 import { loadPlaza } from './plaza.ts';
 import { createControls } from './touch.ts';
+import { createMinimap } from './minimap.ts';
 import { focus } from './toon.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
@@ -69,6 +70,8 @@ async function start() {
   let distance = 1;
   const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
     (factor) => (wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6)));
+  const minimap = createMinimap(() => { keys.clear(); controls.reset(); });
+  const help = document.getElementById('help')!;
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
     // Lets a script walk León along the paths with the real colliders.
@@ -95,9 +98,11 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
+    if (minimap.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
+      if (touch) help.hidden = true;
       move.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
       const heading = Math.atan2(move.x, move.z);
       const turn = Math.atan2(Math.sin(heading - leon.root.rotation.y), Math.cos(heading - leon.root.rotation.y));
@@ -119,6 +124,7 @@ async function start() {
 
     leon.root.position.set(next.x, next.y - HEIGHT / 2, next.z);
     leon.update(delta, gait);
+    minimap.update(next.x, next.z, leon.root.rotation.y, zoneAt(next.x, next.z)?.id);
 
     const zone = zoneAt(next.x, next.z);
     zoneLabel.textContent = zone?.name ?? 'Bosque';

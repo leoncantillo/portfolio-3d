@@ -7,21 +7,41 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font-family: system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     canvas { display: block; touch-action: none; }
+    .hud[hidden] { display: none; }
     .hud { position: fixed; left: calc(16px + env(safe-area-inset-left)); padding: 8px 12px; border-radius: 8px; background: #1d2b1fcc; color: #f4efe2; }
     #help { bottom: calc(16px + env(safe-area-inset-bottom)); font-size: 13px; }
     #zone { top: calc(16px + env(safe-area-inset-top)); font-size: 20px; }
     #stick { display: none; position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(24px + env(safe-area-inset-bottom));
       width: 120px; height: 120px; border-radius: 50%; background: #1d2b1f66; border: 2px solid #f4efe288; touch-action: none; }
     #stick i { position: absolute; inset: 34px; border-radius: 50%; background: #f4efe2dd; pointer-events: none; }
+    #minimap, .sheet { position: relative; background-size: 100% 100%; border: 3px solid #f4efe2; border-radius: 12px; }
+    #minimap { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
+      width: 140px; height: 140px; padding: 0; cursor: pointer; }
+    #map { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; background: #101a12cc; touch-action: none; }
+    #map[hidden] { display: none; }
+    .sheet { width: min(88vw, 80dvh); aspect-ratio: 1; }
+    .zone, .close { position: absolute; min-height: 44px; border: 0; border-radius: 22px; background: #1d2b1fe6; color: #f4efe2; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+    .zone { transform: translate(-50%, calc(-100% - 10px)); padding: 0 12px; white-space: nowrap; }
+    .zone[aria-pressed="true"] { background: #e0533d; }
+    .close { top: -14px; right: -14px; width: 44px; font-size: 22px; }
+    .me, .flag { position: absolute; z-index: 1; pointer-events: none; }
+    .me { width: 14px; height: 18px; background: #e0533d; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); filter: drop-shadow(0 0 2px #fff); }
+    .flag { width: 18px; height: 18px; border: 3px solid #e0533d; border-radius: 50%; box-shadow: 0 0 0 2px #fff; transform: translate(-50%, -50%); }
+    .flag[hidden] { display: none; }
     @media (pointer: coarse) {
+      #minimap { width: 96px; height: 96px; }
       #stick { display: block; }
-      #help { left: auto; right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); bottom: auto; max-width: 45vw; }
+      #help { top: calc(70px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100vw - 150px); }
     }
   </style>
 </head>
 <body>
   <div class="hud" id="zone">Cargando…</div>
-  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom</div>
+  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa</div>
+  <button id="minimap" type="button" aria-label="Abrir el mapa"></button>
+  <div id="map" hidden>
+    <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa">×</button></div>
+  </div>
   <div id="stick" aria-label="Joystick para caminar"><i></i></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

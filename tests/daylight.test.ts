@@ -31,3 +31,9 @@ test('the lamps are off by day and on by night', () => {
   assert.ok(lightAt(12).sky.night < 0.01);
   assert.ok(lightAt(23).sky.night > 0.99);
 });
+
+test('the moon is moonlight even just after sunset', () => {
+  const dusk = lightAt(18.5);
+  assert.equal(dusk.dir[1] > 0, true);
+  assert.equal(dusk.color, lightAt(23).color);
+});

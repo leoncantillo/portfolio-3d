@@ -37,7 +37,7 @@ export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps:
   const apply = (hour: number) => {
     const light = lightAt(hour);
     SUN.set(...light.dir);
-    sun.color.set(light.sky.light);
+    sun.color.set(light.color);
     sun.intensity = light.intensity;
     hemisphere.color.set(light.sky.sky);
     hemisphere.groundColor.set(light.sky.ground);

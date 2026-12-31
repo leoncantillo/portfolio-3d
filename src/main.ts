@@ -12,6 +12,7 @@ import { PLAZA } from './layout.ts';
 import { refreshProjects, snapshotProjects } from './projects.ts';
 import { createStands } from './stands.ts';
 import { createFicha } from './ficha.ts';
+import { createViewer } from './gallery.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -80,8 +81,9 @@ async function start() {
   const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
     (factor) => (wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6)));
   const minimap = createMinimap(() => { keys.clear(); controls.reset(); });
+  const viewer = createViewer(document.getElementById('viewer') as HTMLDialogElement);
   const ficha = createFicha(document.getElementById('ficha') as HTMLDialogElement,
-    document.getElementById('project') as HTMLButtonElement, () => { keys.clear(); controls.reset(); });
+    document.getElementById('project') as HTMLButtonElement, viewer, () => { keys.clear(); controls.reset(); });
   let projectsNow = snapshotProjects();
   stands.show(projectsNow);
   refreshProjects((live) => {

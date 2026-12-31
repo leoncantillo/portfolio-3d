@@ -1,9 +1,11 @@
 // The project sheet: a modal dialog built with textContent only, so project data is never HTML.
 import { MEDIA_BASE, safeHref, type Project } from './projects.ts';
+import { createCarousel } from './gallery.ts';
 
-export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement, onOpen: () => void) {
+export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement, viewer: { open(media: Project['gallery'], start: number): void }, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#ficha-body')!;
   let near: Project | null = null;
+  let disposeCarousel: (() => void) | undefined;
 
   const text = (tag: string, value: string, className?: string) => {
     const element = document.createElement(tag);
@@ -35,16 +37,12 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
     tech.className = 'tags';
     project.tech.forEach(({ label }) => tech.append(text('span', label)));
     body.append(tech);
-    const gallery = document.createElement('div');
-    gallery.className = 'gallery';
-    project.gallery.forEach((media) => {
-      const image = document.createElement('img');
-      image.src = `${MEDIA_BASE}${media.src}`;
-      image.alt = media.alt ?? '';
-      image.loading = 'lazy';
-      gallery.append(image);
-    });
-    body.append(gallery);
+    disposeCarousel?.();
+    if (project.gallery.length > 0) {
+      const carousel = createCarousel(project.gallery, (index) => viewer.open(project.gallery, index));
+      disposeCarousel = carousel.destroy;
+      body.append(carousel.element);
+    }
     body.append(...list('Retos', project.challenges), ...list('Aprendizajes', project.learnings));
     const links = document.createElement('p');
     links.className = 'links';
@@ -67,6 +65,7 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
 
   prompt.addEventListener('click', () => { if (near) open(near); });
   dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => disposeCarousel?.());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 
   return {

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>León's Village</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
+    canvas { display: block; touch-action: none; }
+    .hud { position: fixed; left: 16px; padding: 8px 12px; border-radius: 8px; background: #1d2b1fcc; color: #f4efe2; }
+    #help { bottom: 16px; font-size: 13px; }
+    #zone { top: 16px; font-size: 20px; }
+  </style>
+</head>
+<body>
+  <div class="hud" id="zone">Cargando…</div>
+  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

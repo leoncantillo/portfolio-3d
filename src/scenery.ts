@@ -3,6 +3,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
   ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
 import { nightGlow, toon, waterMaterial } from './toon.ts';
+import { STANDS } from './layout.ts';
 import type { Tree } from './plaza.ts';
 import { PLAZA } from './layout.ts';
 
@@ -97,7 +98,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   block([-28, -24], [1.2, 1.8, 3], PALETTE.tech);
   // Workshop: cabin and six project benches.
   block([35, -5], [7, 4.5, 8], PALETTE.wood);
-  for (const [x, z] of [[27, -7], [27, -3], [31, 9], [31, 5], [35, 4], [31, -10]] as Point[]) {
+  for (const [x, z] of STANDS) {
     block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);
   }
   // Tower on the hill.

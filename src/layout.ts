@@ -37,3 +37,6 @@ export const PLAZA: Prop[] = [
   ...[[-8.9, 2.9, 1], [-7.6, 6.2, 0.8], [7.6, -6, 1.1], [7, 8.3, 0.9], [-8.4, -8.8, 1.2], [3, -8.5, 0.8]]
     .map(([x, z, scale]) => prop('Bush', x, z, { scale })),
 ];
+
+/** Workshop stands: one per project, each standing on a bench (see scenery.ts). */
+export const STANDS: Point[] = [[27, -7], [27, -3], [31, 7], [31, 4], [35, 4], [31, -10]];

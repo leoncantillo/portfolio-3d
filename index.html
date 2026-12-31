@@ -28,6 +28,23 @@
     .me { width: 14px; height: 18px; background: #e0533d; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); filter: drop-shadow(0 0 2px #fff); }
     .flag { width: 18px; height: 18px; border: 3px solid #e0533d; border-radius: 50%; box-shadow: 0 0 0 2px #fff; transform: translate(-50%, -50%); }
     .flag[hidden] { display: none; }
+    #project { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #e0533d; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; z-index: 2; }
+    #project[hidden] { display: none; }
+    dialog { width: min(92vw, 560px); max-height: 88dvh; padding: 0; border: 0; border-radius: 14px; background: #f4efe2; color: #1d2b1f;
+      user-select: text; -webkit-user-select: text; overscroll-behavior: contain; }
+    dialog::backdrop { background: #101a12cc; }
+    #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
+    #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
+    #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }
+    #ficha-body .meta { color: #5c6b5e; margin: 0 0 10px; }
+    #ficha-body .lead { font-weight: 600; }
+    #ficha-body .cover, #ficha-body .gallery img { width: 100%; border-radius: 8px; display: block; }
+    #ficha-body .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    #ficha-body .tags span { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 9px; border-radius: 12px; background: #d9d2bd; font-size: 13px; }
+    #ficha-body .links a { color: #7a3420; font-weight: 700; margin-right: 14px; }
+    dialog .close { position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; width: 44px; height: 44px; border: 0; border-radius: 22px;
+      background: #1d2b1fe6; color: #f4efe2; font-size: 22px; cursor: pointer; }
     @media (pointer: coarse) {
       #minimap { width: 96px; height: 96px; }
       #stick { display: block; }
@@ -37,11 +54,16 @@
 </head>
 <body>
   <div class="hud" id="zone">Cargando…</div>
-  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa</div>
+  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: proyecto</div>
   <button id="minimap" type="button" aria-label="Abrir el mapa"></button>
   <div id="map" hidden>
     <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa">×</button></div>
   </div>
+  <button id="project" type="button" hidden></button>
+  <dialog id="ficha" aria-label="Ficha del proyecto">
+    <button class="close" type="button" aria-label="Cerrar la ficha">×</button>
+    <div id="ficha-body"></div>
+  </dialog>
   <div id="stick" aria-label="Joystick para caminar"><i></i></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

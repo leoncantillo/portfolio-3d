@@ -9,6 +9,9 @@ import { createControls } from './touch.ts';
 import { createMinimap } from './minimap.ts';
 import { focus } from './toon.ts';
 import { PLAZA } from './layout.ts';
+import { refreshProjects, snapshotProjects } from './projects.ts';
+import { createStands } from './stands.ts';
+import { createFicha } from './ficha.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -36,6 +39,7 @@ async function start() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const forest = buildScenery(scene, physics, RAPIER);
+  const stands = createStands(scene, height);
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   const grass = createGrass(scene);
 
@@ -76,6 +80,17 @@ async function start() {
   const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
     (factor) => (wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6)));
   const minimap = createMinimap(() => { keys.clear(); controls.reset(); });
+  const ficha = createFicha(document.getElementById('ficha') as HTMLDialogElement,
+    document.getElementById('project') as HTMLButtonElement, () => { keys.clear(); controls.reset(); });
+  let projectsNow = snapshotProjects();
+  stands.show(projectsNow);
+  refreshProjects((live) => {
+    projectsNow = live;
+    stands.show(live);
+  });
+  addEventListener('keydown', (event) => {
+    if (event.code === 'Enter' && !event.repeat) ficha.openNear();
+  });
   const help = document.getElementById('help')!;
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
@@ -103,7 +118,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -130,6 +145,8 @@ async function start() {
     leon.root.position.set(next.x, next.y - HEIGHT / 2, next.z);
     leon.update(delta, gait);
     minimap.update(next.x, next.z, leon.root.rotation.y, zoneAt(next.x, next.z)?.id);
+    const near = stands.nearest(next.x, next.z);
+    ficha.setNear(near === null ? null : projectsNow[near] ?? null);
 
     const zone = zoneAt(next.x, next.z);
     zoneLabel.textContent = zone?.name ?? 'Bosque';

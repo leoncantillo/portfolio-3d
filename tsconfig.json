@@ -3,7 +3,7 @@
     "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler",
     "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "skipLibCheck": true,
-    "lib": ["ES2023", "DOM"], "types": ["vite/client"]
+    "lib": ["ES2023", "DOM"], "types": ["vite/client"], "resolveJsonModule": true
   },
   "include": ["src"]
 }

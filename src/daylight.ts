@@ -69,7 +69,7 @@ export function skyAt(hour: number): Sky {
  * The one directional light: the sun by day, the moon by night.
  * Its strength fades through the horizon, so switching from sun to moon is not visible.
  */
-export function lightAt(hour: number): { dir: Vec3; intensity: number; sky: Sky } {
+export function lightAt(hour: number): { dir: Vec3; intensity: number; color: number; sky: Sky } {
   const angle = ((hour - 6) / 12) * Math.PI;
   const up = Math.sin(angle);
   const across = Math.cos(angle);
@@ -80,5 +80,8 @@ export function lightAt(hour: number): { dir: Vec3; intensity: number; sky: Sky 
   const dir = raw.map((value) => value / length) as Vec3;
   const sky = skyAt(hour);
   const amount = smooth((day ? up : -up) / 0.25);
-  return { dir, intensity: sky.lightIntensity * amount, sky };
+  // The moon is always moonlight: the sunset colour must not tint it.
+  return day
+    ? { dir, intensity: sky.lightIntensity * amount, color: sky.light, sky }
+    : { dir, intensity: NIGHT.lightIntensity * amount, color: NIGHT.light, sky };
 }

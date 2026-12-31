@@ -110,7 +110,7 @@ function cel(source: THREE.MeshStandardMaterial) {
   const lit = dot(normalWorld.normalize(), uniform(SUN)).add(0.12);
   const shade = mix(vec3(0.55, 0.46, 0.44), vec3(1), smoothstep(0, 0.035, lit));
   material.colorNode = materialColor.mul(mix(shade, vec3(1.1, 1.08, 1.06), smoothstep(0.9, 0.93, lit)))
-    .mul(tint).add(LAMP_COLOR.mul(lampLight().mul(nightAmount).mul(0.3)));
+    .mul(tint).add(materialColor.mul(LAMP_COLOR).mul(lampLight().mul(nightAmount).mul(0.3)));
   return material;
 }
 

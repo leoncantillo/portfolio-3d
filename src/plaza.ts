@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
+import { attribute, cos, fract, positionGeometry, sin, time, vec3 } from 'three/tsl';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/plaza.glb?url';
 import { PLAZA } from './layout.ts';
-import { propMaterials, toon } from './toon.ts';
+import { propMaterials, seeThrough, toon } from './toon.ts';
 import { ZONES, height, type Point } from './world.ts';
 
 export interface Tree { at: Point; scale: number; turn: number; kind: number }
@@ -25,6 +26,33 @@ function sign(text: string) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   return map;
+}
+
+/** Droplets arcing from the upper bowl into the basin, animated on the GPU. */
+function fountainJets(scene: THREE.Scene) {
+  const [x, z] = PLAZA.find((item) => item.model === 'Fountain')!.at;
+  const drops: number[] = [];
+  for (let stream = 0; stream < 9; stream++) {
+    for (let i = 0; i < 9; i++) drops.push((stream / 9) * Math.PI * 2, i / 9);
+  }
+  const source = new THREE.OctahedronGeometry(0.035).scale(1, 2.2, 1);
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', source.getAttribute('position'));
+  geometry.setAttribute('normal', source.getAttribute('normal'));
+  geometry.setAttribute('drop', new THREE.InstancedBufferAttribute(new Float32Array(drops), 2));
+  geometry.instanceCount = drops.length / 2;
+  const drop = attribute<'vec2'>('drop', 'vec2');
+  const t = fract(time.mul(1.1).add(drop.y));
+  const reach = t.mul(0.42).add(0.66);
+  const material = new THREE.MeshBasicNodeMaterial({ color: 0xbfeaf0 });
+  material.positionNode = positionGeometry.add(vec3(
+    cos(drop.x).mul(reach).add(x),
+    t.mul(t).mul(-1.3).add(t.mul(0.15)).add(1.56 + height(x, z)),
+    sin(drop.x).mul(reach).add(z),
+  ));
+  const jets = new THREE.Mesh(geometry, material);
+  jets.frustumCulled = false;
+  scene.add(jets);
 }
 
 export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapier: typeof RAPIER, forest: Tree[]) {
@@ -76,20 +104,22 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
     }
   });
 
+  fountainJets(scene);
+
   // Signpost boards pointing at the other zones.
   const post = PLAZA.find((item) => item.model === 'Signpost')!.at;
   ZONES.filter((zone) => zone.id !== 'plaza').forEach(({ name, at }, i) => {
     const board = new THREE.Group();
     board.position.set(post[0], height(...post) + 2.35 - i * 0.3, post[1]);
     board.rotation.y = Math.atan2(-(at[1] - post[1]), at[0] - post[0]);
-    const wood = toon(0xc59a68);
+    const wood = seeThrough(toon(0xc59a68));
     const plank = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.25, 0.06), wood);
     plank.position.x = 0.62;
     plank.castShadow = true;
     board.add(plank);
     const map = sign(name.replace(/^(La|El) /, '').toUpperCase());
     for (const side of [1, -1]) {
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), new THREE.MeshBasicNodeMaterial({ map }));
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), seeThrough(new THREE.MeshBasicNodeMaterial({ map })));
       label.position.set(0.62, 0, side * 0.032);
       label.rotation.y = side > 0 ? 0 : Math.PI;
       board.add(label);

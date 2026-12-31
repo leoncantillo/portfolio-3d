@@ -4,6 +4,7 @@ import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
   ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
 import { toon, waterMaterial } from './toon.ts';
 import type { Tree } from './plaza.ts';
+import { PLAZA } from './layout.ts';
 
 export const PALETTE = { forest: 0x344f38, moss: 0x78945b, wood: 0xa77b52, stone: 0xa9b2a3, tech: 0x83d9ce, water: 0x4f9bb0 };
 
@@ -119,6 +120,9 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
       && distanceToLine(x, z, RIVER) > 4 && Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 2
       && !isBlocked(x, z);
     if (!clear) continue;
+    // Trees never grow into each other or into the plaza props.
+    if (forest.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.6)) continue;
+    if (PLAZA.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.4)) continue;
     trunk([x, z], 0.25 + random() * 0.25);
     planted++;
   }

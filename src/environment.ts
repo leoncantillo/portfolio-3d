@@ -10,7 +10,7 @@ export function createEnvironment(scene: THREE.Scene) {
   scene.backgroundNode = mix(vec3(0.36, 0.52, 0.66), vec3(0.93, 0.66, 0.38), smoothstep(0, 0.45, screenUV.y));
   scene.fog = new THREE.Fog(0xf0cfa0, 38, 105);
   scene.add(new THREE.HemisphereLight(0xe4ecf2, 0x6b7a4a, 1.9));
-  const sun = new THREE.DirectionalLight(0xffd6a0, 2.1);
+  const sun = new THREE.DirectionalLight(0xffc57d, 2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.04;

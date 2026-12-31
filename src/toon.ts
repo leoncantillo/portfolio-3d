@@ -16,18 +16,18 @@ export const toon = (color: number, extra: THREE.MeshToonNodeMaterialParameters 
 const flat = (color: number) => new THREE.MeshBasicNodeMaterial({ color });
 
 /** Dithers away whatever stands between the camera and León. */
-function seeThrough<T extends THREE.NodeMaterial>(material: T) {
+export function seeThrough<T extends THREE.NodeMaterial>(material: T) {
   const sight = focus.sub(cameraPosition);
   const along = clamp(dot(positionWorld.sub(cameraPosition), sight).div(dot(sight, sight)), 0, 1);
   const away = length(positionWorld.sub(cameraPosition.add(sight.mul(along))));
-  const hide = smoothstep(1.7, 1.35, away).mul(step(along, 0.97));
+  const hide = smoothstep(1.7, 1.35, away).mul(step(along, 0.97))
+    .mul(step(focus.y.sub(0.55), positionWorld.y)); // ground-level things never cover him
   const noise = fract(sin(dot(screenCoordinate.xy, vec2(12.9898, 78.233))).mul(43758.5453));
   material.maskNode = noise.greaterThanEqual(hide);
   material.maskShadowNode = bool(true); // the shadow stays
   return material;
 }
 
-const foliage = (color: number) => seeThrough(toon(color));
 
 export function waterMaterial() {
   const material = toon(0x4f9bb0);
@@ -41,19 +41,20 @@ function glowingCable() {
   const material = toon(0x2f4a44);
   const pulse = smoothstep(0.85, 1, sin(positionWorld.y.mul(4).add(positionWorld.x).sub(time.mul(3))));
   material.emissiveNode = vec3(0.23, 0.69, 0.62).mul(pulse.add(0.08));
-  return seeThrough(material);
+  return material;
 }
 
 /** Material for each name used by tools/build_plaza.py. */
 export function propMaterials(): Record<string, THREE.Material> {
-  return {
-    bark: seeThrough(toon(0x6e4a32)), wood: toon(0xa77b52), wood_light: toon(0xc59a68),
+  const solid = {
+    bark: toon(0x6e4a32), wood: toon(0xa77b52), wood_light: toon(0xc59a68),
     stone: toon(0xa9b2a3), stone_dark: toon(0x7f897d), metal: toon(0x6d7675),
     roof: toon(0x9a4f35), roof_dark: toon(0x7d3d2c), cream: toon(0xe8dcc0), moss: toon(0x78945b),
-    leaf: foliage(0x4f7544), leaf_dark: foliage(0x344f38), leaf_light: foliage(0x8aa857),
-    flower: toon(0xf2b65a), water: waterMaterial(), cable: glowingCable(),
-    glow: flat(0x9af0e2), warm: flat(0xffcf7a),
+    leaf: toon(0x4f7544), leaf_dark: toon(0x344f38), leaf_light: toon(0x8aa857),
+    flower: toon(0xf2b65a), cable: glowingCable(), glow: flat(0x9af0e2), warm: flat(0xffcf7a),
   };
+  Object.values(solid).forEach(seeThrough);
+  return { ...solid, water: waterMaterial() };
 }
 
 /** León's Blender shader: flat colour, one hard shadow step and a soft highlight. */

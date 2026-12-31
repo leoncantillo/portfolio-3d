@@ -36,8 +36,11 @@ export function createStands(scene: THREE.Scene, height: (x: number, z: number) 
       figureAt[index]?.removeFromParent();
       figureAt[index] = undefined;
       const figure = figures && projects[index] ? figures.figure(projects[index].slug) : null;
+      // A carved figure replaces the screen; a project without one keeps the screen.
+      const board = group.children;
+      board.forEach((child) => { child.visible = !figure; });
       if (!figure) return;
-      // The figure stands on the block, in front of the screen (towards the plaza).
+      // The figure stands on the block, in front of where the screen was (towards the plaza).
       figure.position.set(0, -0.45, 0.45);
       group.add(figure);
       figureAt[index] = figure;

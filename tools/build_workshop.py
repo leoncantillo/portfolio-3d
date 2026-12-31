@@ -197,8 +197,16 @@ box(F, 'leaf', (0.2, -0.1, 0.97), (0.22, 0.22, 0.12))
 
 
 # --- Export: each root becomes one glTF node -----------------------------------------------
+# Figures are carved in wood: every material becomes a wood tone, and they stand larger
+# so they read from the path. The shed keeps its own materials.
+CARVED = {'metal': 'bark', 'stone': 'bark', 'stone_dark': 'bark', 'screen': 'bark', 'cable': 'bark',
+          'roof': 'wood', 'roof_dark': 'bark', 'brass': 'wood_light', 'cream': 'wood_light',
+          'leaf': 'wood', 'leaf_light': 'wood_light'}
+FIGURE_SCALE = 1.7
+
 roots = sorted({root for root, _ in parts})
 for root in roots:
+    carved = root.startswith('Figure_')
     mesh_objects = []
     for (r, name), bm in parts.items():
         if r != root:
@@ -207,10 +215,12 @@ for root in roots:
         bm.to_mesh(mesh)
         bm.free()
         obj = bpy.data.objects.new(f'{root}_{name}', mesh)
-        obj.data.materials.append(material(name))
+        obj.data.materials.append(material(CARVED.get(name, name) if carved else name))
         bpy.context.collection.objects.link(obj)
         mesh_objects.append(obj)
     empty = bpy.data.objects.new(root, None)
+    if carved:
+        empty.scale = (FIGURE_SCALE, FIGURE_SCALE, FIGURE_SCALE)
     bpy.context.collection.objects.link(empty)
     for obj in mesh_objects:
         obj.parent = empty

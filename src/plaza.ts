@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/plaza.glb?url';
 import { PLAZA } from './layout.ts';
+import { createMapBoard } from './mapboard.ts';
 import { propMaterials, seeThrough, toon } from './toon.ts';
 import { ZONES, height, type Point } from './world.ts';
 
@@ -105,6 +106,7 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
   });
 
   fountainJets(scene);
+  createMapBoard(scene, PLAZA.find((item) => item.model === 'MapBoard')!.at);
 
   // Signpost boards pointing at the other zones.
   const post = PLAZA.find((item) => item.model === 'Signpost')!.at;

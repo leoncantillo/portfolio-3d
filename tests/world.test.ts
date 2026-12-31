@@ -4,6 +4,7 @@ import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHe
 import { PLAZA } from '../src/layout.ts';
 import { createTrail } from '../src/trail.ts';
 import { readStick } from '../src/stick.ts';
+import { MAP_VIEW, toMap } from '../src/mapview.ts';
 
 test('every path is walkable from end to end', () => {
   for (const path of PATHS) {
@@ -67,4 +68,11 @@ test('the joystick ignores small touches, walks, and runs at full push', () => {
   assert.deepEqual(readStick(3, 3, 60), { x: 0, z: 0, run: false });
   assert.deepEqual(readStick(0, -30, 60), { x: 0, z: -1, run: false });
   assert.deepEqual(readStick(90, 0, 60), { x: 1, z: 0, run: true });
+});
+
+test('every zone falls inside the plaza map, north up', () => {
+  for (const { at } of ZONES) {
+    for (const value of toMap(...at)) assert.ok(value > 0 && value < MAP_VIEW.size);
+  }
+  assert.ok(toMap(0, -10)[1] < toMap(0, 10)[1]);
 });

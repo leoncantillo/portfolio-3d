@@ -4,7 +4,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/plaza.glb?url';
-import { PLAZA } from './layout.ts';
+import { PLAZA, type Prop } from './layout.ts';
 import { createMapBoard } from './mapboard.ts';
 import { propMaterials, seeThrough, toon } from './toon.ts';
 import { ZONES, height, type Point } from './world.ts';
@@ -108,6 +108,17 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
   fountainJets(scene);
   createMapBoard(scene, PLAZA.find((item) => item.model === 'MapBoard')!.at);
 
+  // Moving parts.
+  const spinner = (name: string, type: Prop['model'], y: number) => {
+    const [x, z] = PLAZA.find((item) => item.model === type)!.at;
+    const part = model(name)!.clone();
+    part.position.set(x, height(x, z) + y, z);
+    scene.add(part);
+    return part;
+  };
+  const turbine = spinner('Turbine', 'Fountain', 2.42);
+  const anemometer = spinner('Anemometer', 'Signpost', 3.03);
+
   // Signpost boards pointing at the other zones.
   const post = PLAZA.find((item) => item.model === 'Signpost')!.at;
   ZONES.filter((zone) => zone.id !== 'plaza').forEach(({ name, at }, i) => {
@@ -128,4 +139,9 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
     }
     scene.add(board);
   });
+
+  return (delta: number) => {
+    turbine.rotation.z -= delta * 0.9;
+    anemometer.rotation.y += delta * 2.2;
+  };
 }

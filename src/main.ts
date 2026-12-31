@@ -8,11 +8,15 @@ import { loadPlaza } from './plaza.ts';
 import { createControls } from './touch.ts';
 import { createMinimap } from './minimap.ts';
 import { focus } from './toon.ts';
+import { PLAZA } from './layout.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
 const params = new URLSearchParams(location.search);
 const zoneLabel = document.getElementById('zone')!;
+// ?hour=18.5 shows any time of day; otherwise the visitor's own clock.
+const fixedHour = params.get('hour');
+const hourNow = () => (fixedHour !== null ? Number(fixedHour) : new Date().getHours() + new Date().getMinutes() / 60);
 
 async function start() {
   await RAPIER.init();
@@ -27,7 +31,8 @@ async function start() {
   document.body.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const environment = createEnvironment(scene, touch ? 1024 : 2048);
+  const environment = createEnvironment(scene, touch ? 1024 : 2048,
+    PLAZA.filter((item) => item.model === 'Lantern').map((item) => item.at));
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const forest = buildScenery(scene, physics, RAPIER);
@@ -143,7 +148,7 @@ async function start() {
     camera.lookAt(target);
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
-    environment.update(delta, next);
+    environment.update(delta, next, hourNow());
     updatePlaza(delta);
     renderer.render(scene, camera);
   });

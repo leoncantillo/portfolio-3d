@@ -82,3 +82,11 @@ test('the position marker never leaves the map', () => {
     for (const value of toPercent(x, z)) assert.ok(value >= 3 && value <= 97);
   }
 });
+
+test('every path out of the plaza has a lantern beside it, and none stands in water', () => {
+  const lanterns = PLAZA.filter((item) => item.model === 'Lantern').map((item) => item.at);
+  for (const path of PATHS) {
+    assert.ok(lanterns.some((at) => distanceToLine(at[0], at[1], path) < 2.5), `no lantern beside the path to ${path.at(-1)}`);
+  }
+  for (const at of lanterns) assert.ok(!isBlocked(at[0], at[1]), `lantern at ${at} stands in water`);
+});

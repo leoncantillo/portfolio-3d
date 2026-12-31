@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cos, float, materialColor, mix, positionGeometry, sin, smoothstep, texture, time, vec3 } from 'three/tsl';
-import { toon } from './toon.ts';
+import { nightGlow, toon } from './toon.ts';
 import { TRAIL, createTrail } from './trail.ts';
 import { PATHS, distanceToLine, height, isBlocked } from './world.ts';
 import { PLAZA } from './layout.ts';
@@ -58,7 +58,7 @@ export function createGrass(scene: THREE.Scene) {
   const sway = sin(time.mul(1.8).add(offset.x.mul(0.6)).add(offset.z.mul(0.45))).mul(0.09)
     .mul(local.y.div(BLADE));
 
-  const material = toon(0xffffff);
+  const material = nightGlow(toon(0xffffff));
   material.positionNode = vec3(
     local.x.mul(cos(angle)).sub(local.z.mul(sin(angle))).add(sway).add(pressed.mul(local.y).mul(cos(angle)).mul(0.9)),
     local.y.mul(grow).mul(pressed.mul(-0.85).add(1)),

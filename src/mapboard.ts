@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { drawBase } from './mapdraw.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
-import { seeThrough, toon } from './toon.ts';
+import { litMap, seeThrough, toon } from './toon.ts';
 import { ZONES, height, type Point } from './world.ts';
 
 function drawMap(here: Point) {
@@ -62,7 +62,7 @@ export function createMapBoard(scene: THREE.Scene, at: Point) {
   };
   for (const x of [-1, 1]) add(new THREE.BoxGeometry(0.14, 2.6, 0.14), wood, x * 1.02, 1.3);
   add(new THREE.BoxGeometry(2.04, 1.98, 0.08), wood, 0, 1.55, -0.02);
-  add(new THREE.PlaneGeometry(1.88, 1.82), seeThrough(new THREE.MeshBasicNodeMaterial({ map: drawMap(at) })), 0, 1.55, 0.03);
+  add(new THREE.PlaneGeometry(1.88, 1.82), seeThrough(litMap(drawMap(at))), 0, 1.55, 0.03);
   add(new THREE.BoxGeometry(2.3, 0.12, 0.34), wood, 0, 2.62);
   // Antenna, and the cable that plugs the screen into a box on the ground.
   add(new THREE.CylinderGeometry(0.02, 0.02, 0.6), metal, 0.8, 2.98);

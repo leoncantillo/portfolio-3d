@@ -2,10 +2,38 @@ import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
   ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
+import { toon, waterMaterial } from './toon.ts';
+import type { Tree } from './plaza.ts';
+import { PLAZA } from './layout.ts';
 
 export const PALETTE = { forest: 0x344f38, moss: 0x78945b, wood: 0xa77b52, stone: 0xa9b2a3, tech: 0x83d9ce, water: 0x4f9bb0 };
 
-const material = (color: number) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 1 });
+const material = (color: number) => toon(color);
+const GROUND_PIXELS = 768;
+
+/** Painted ground: soft path edges independent of the mesh resolution. */
+function groundTexture(size: number) {
+  const data = new Uint8Array(GROUND_PIXELS * GROUND_PIXELS * 4);
+  const [grass, patch, path, rock] = [0x6f8a48, 0x7f9a50, 0xab8f68, PALETTE.stone]
+    .map((hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]);
+  for (let j = 0; j < GROUND_PIXELS; j++) {
+    for (let i = 0; i < GROUND_PIXELS; i++) {
+      const x = -size / 2 + ((i + 0.5) * size) / GROUND_PIXELS;
+      const z = size / 2 - ((j + 0.5) * size) / GROUND_PIXELS;
+      const wobble = Math.sin(x * 2.3 + Math.sin(z * 1.7)) * 0.14 + Math.sin(z * 3.1 + x) * 0.08;
+      const distance = Math.min(...PATHS.map((line) => distanceToLine(x, z, line))) + wobble;
+      const onPath = Math.max(0, Math.min(1, (1.45 - distance) / 0.3));
+      const base = Math.hypot(x, z) > WORLD_RADIUS ? rock
+        : Math.sin(x * 0.55) * Math.sin(z * 0.47) + Math.sin((x + z) * 0.31) > 0.45 ? patch : grass;
+      data.set([...base.map((c, k) => Math.round(c + (path[k] - c) * onPath)), 255], (j * GROUND_PIXELS + i) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(data, GROUND_PIXELS, GROUND_PIXELS);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 
 // Deterministic, so the map is the same on every load.
 let seed = 7;
@@ -15,18 +43,9 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   const size = (WORLD_RADIUS + 16) * 2;
   const ground = new THREE.PlaneGeometry(size, size, 160, 160).rotateX(-Math.PI / 2);
   const position = ground.attributes.position as THREE.BufferAttribute;
-  const colors: number[] = [];
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i);
-    const z = position.getZ(i);
-    position.setY(i, height(x, z));
-    const onPath = PATHS.some((path) => distanceToLine(x, z, path) < 1.3);
-    const rocky = Math.hypot(x, z) > WORLD_RADIUS;
-    colors.push(...new THREE.Color(onPath ? PALETTE.wood : rocky ? PALETTE.stone : PALETTE.moss).toArray());
-  }
-  ground.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i)));
   ground.computeVertexNormals();
-  const terrain = new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+  const terrain = new THREE.Mesh(ground, toon(0xffffff, { map: groundTexture(size) }));
   terrain.receiveShadow = true;
   scene.add(terrain);
   physics.createCollider(rapier.ColliderDesc.trimesh(
@@ -45,16 +64,14 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     add(new THREE.BoxGeometry(w, h, d), color, x, y, z);
     physics.createCollider(rapier.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z));
   };
-  const canopies: THREE.Mesh[] = [];
-  const trunk = ([x, z]: Point, radius: number, h: number) => {
-    const y = height(x, z);
-    add(new THREE.CylinderGeometry(radius * 0.7, radius, h, 7), PALETTE.wood, x, y + h / 2, z);
-    canopies.push(add(new THREE.IcosahedronGeometry(radius * 4, 0), PALETTE.forest, x, y + h + radius * 2, z));
-    physics.createCollider(rapier.ColliderDesc.cylinder(h / 2, radius).setTranslation(x, y + h / 2, z));
+  const forest: Tree[] = [];
+  const trunk = ([x, z]: Point, radius: number) => {
+    forest.push({ at: [x, z], scale: 0.75 + radius, turn: random() * 6.28, kind: Math.floor(random() * 3) });
+    physics.createCollider(rapier.ColliderDesc.cylinder(1.5, radius).setTranslation(x, height(x, z) + 1.5, z));
   };
 
   // Water and crossings.
-  const water = new THREE.MeshStandardMaterial({ color: PALETTE.water, transparent: true, opacity: 0.85, roughness: 0.3 });
+  const water = waterMaterial();
   const disc = (x: number, z: number, radius: number) => {
     const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 20).rotateX(-Math.PI / 2), water);
     mesh.position.set(x, WATER_LEVEL, z);
@@ -72,11 +89,6 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     physics.createCollider(rapier.ColliderDesc.cuboid(halfX, 0.15, halfZ).setTranslation(x, -0.12, z));
   }
 
-  // Plaza: great tree, fountain, benches, info kiosk.
-  trunk([-3, -4], 1.1, 7);
-  block([4, 3], [2.4, 0.7, 2.4], PALETTE.stone);
-  block([-5, 3], [2.2, 0.5, 0.7], PALETTE.wood);
-  block([5, -4], [2, 2.4, 1.6], PALETTE.wood);
   // Cave: rock shell open to the south-east.
   block([-31, -22], [3, 6, 12], PALETTE.stone);
   block([-26, -28], [12, 6, 3], PALETTE.stone);
@@ -89,7 +101,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);
   }
   // Tower on the hill.
-  trunk([5, -38], 0.9, 12);
+  trunk([5, -38], 0.55);
   block([2, -38], [3, 9, 3], PALETTE.wood);
   add(new THREE.ConeGeometry(1.6, 2, 8), PALETTE.tech, 2, height(2, -38) + 10, -38);
   // Lake: water wheel and year posts.
@@ -97,11 +109,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   wheel.rotation.y = Math.PI / 3;
   for (const x of [-4, 0, 4]) block([x, 44], [0.4, 1.4, 0.4], PALETTE.wood);
 
-  // Zone markers and forest.
-  for (const { at: [x, z] } of ZONES) {
-    const marker = add(new THREE.OctahedronGeometry(0.5), PALETTE.tech, x, height(x, z) + 8, z);
-    marker.castShadow = false;
-  }
+  // Forest around the valley.
   for (let planted = 0; planted < 150;) {
     const angle = random() * Math.PI * 2;
     const radius = 10 + random() * (WORLD_RADIUS - 8);
@@ -112,8 +120,11 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
       && distanceToLine(x, z, RIVER) > 4 && Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 2
       && !isBlocked(x, z);
     if (!clear) continue;
-    trunk([x, z], 0.3 + random() * 0.25, 2 + random() * 2.5);
+    // Trees never grow into each other or into the plaza props.
+    if (forest.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.6)) continue;
+    if (PLAZA.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.4)) continue;
+    trunk([x, z], 0.25 + random() * 0.25);
     planted++;
   }
-  return canopies;
+  return forest;
 }

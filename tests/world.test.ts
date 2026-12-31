@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt } from '../src/world.ts';
+import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
+import { PLAZA } from '../src/layout.ts';
+import { createTrail } from '../src/trail.ts';
 
 test('every path is walkable from end to end', () => {
   for (const path of PATHS) {
@@ -41,4 +43,21 @@ test('León can never stand below the water surface', () => {
 test('on the dock León stands on the planks, not on the lake bed', () => {
   assert.ok(height(...DOCK.at) < WATER_LEVEL);
   assert.equal(groundHeight(...DOCK.at), DECK_TOP);
+});
+
+test('plaza props leave the paths and the spawn point free', () => {
+  for (const { model, at: [x, z], solid } of PLAZA) {
+    if (!solid) continue;
+    for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > solid + 0.45, `${model} at ${x}, ${z} is on a path`);
+    assert.ok(Math.hypot(x, z - 2) > solid + 0.5, `${model} covers the spawn point`);
+  }
+});
+
+test('footprints appear where León stands and grow back', () => {
+  const trail = createTrail();
+  const worst = () => trail.data.reduce((max, value) => Math.max(max, value), 0);
+  trail.stamp(1, 1, 0.5);
+  assert.equal(worst(), 255);
+  for (let frame = 0; frame < 600; frame++) trail.fade(1 / 60);
+  assert.equal(worst(), 0);
 });

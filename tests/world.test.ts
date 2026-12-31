@@ -4,7 +4,7 @@ import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHe
 import { PLAZA } from '../src/layout.ts';
 import { createTrail } from '../src/trail.ts';
 import { readStick } from '../src/stick.ts';
-import { MAP_VIEW, toMap } from '../src/mapview.ts';
+import { MAP_VIEW, toMap, toPercent } from '../src/mapview.ts';
 
 test('every path is walkable from end to end', () => {
   for (const path of PATHS) {
@@ -75,4 +75,10 @@ test('every zone falls inside the plaza map, north up', () => {
     for (const value of toMap(...at)) assert.ok(value > 0 && value < MAP_VIEW.size);
   }
   assert.ok(toMap(0, -10)[1] < toMap(0, 10)[1]);
+});
+
+test('the position marker never leaves the map', () => {
+  for (const [x, z] of [[-46, -46], [46, 46]]) {
+    for (const value of toPercent(x, z)) assert.ok(value >= 3 && value <= 97);
+  }
 });

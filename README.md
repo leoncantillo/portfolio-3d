@@ -9,7 +9,7 @@ npm test        # geometría del mapa: caminos, zonas y límites
 npm run build
 ```
 
-Controles: WASD o flechas, Shift para correr, Q/E o arrastrar para girar la cámara. En pantallas táctiles: joystick (a fondo corre), arrastrar para girar y pellizcar para acercar. En escritorio, rueda o `+`/`-` para el zoom.
+Controles: WASD o flechas, Shift para correr, Q/E o arrastrar para girar la cámara. En pantallas táctiles: joystick (a fondo corre), arrastrar para girar y pellizcar para acercar. En escritorio, rueda o `+`/`-` para el zoom. El minimapa (o `M`) se amplía para marcar un destino.
 
 Parámetros para revisar: `?x=31&z=-2` (aparecer en un punto), `?yaw=1.5` (cámara), `?webgpu` (probar WebGPU; por defecto WebGL2).
 

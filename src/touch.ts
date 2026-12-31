@@ -74,7 +74,8 @@ export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => 
     if (event.ctrlKey || event.metaKey) return;
     if (event.key === '+' || event.key === '-') onZoom(event.key === '+' ? 1 / 1.15 : 1.15);
   });
-  addEventListener('blur', () => { release(); fingers.clear(); });
+  const reset = () => { release(); fingers.clear(); };
+  addEventListener('blur', reset);
 
-  return { stick: () => stick };
+  return { stick: () => stick, reset };
 }

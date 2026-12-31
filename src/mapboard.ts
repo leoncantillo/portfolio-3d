@@ -1,39 +1,14 @@
 // The "you are here" board in the plaza, drawn from the same data as the world.
 import * as THREE from 'three/webgpu';
+import { drawBase } from './mapdraw.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
 import { seeThrough, toon } from './toon.ts';
-import { BRIDGE, FOOTBRIDGE, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, height, type Point } from './world.ts';
+import { ZONES, height, type Point } from './world.ts';
 
 function drawMap(here: Point) {
-  const { size, span } = MAP_VIEW;
-  const scale = size / span;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  const { size } = MAP_VIEW;
+  const canvas = drawBase();
   const context = canvas.getContext('2d')!;
-  context.fillStyle = '#8aa857';
-  context.fillRect(0, 0, size, size);
-  context.lineCap = context.lineJoin = 'round';
-
-  const line = (points: readonly Point[], color: string, width: number) => {
-    context.beginPath();
-    points.forEach(([x, z]) => context.lineTo(...toMap(x, z)));
-    context.strokeStyle = color;
-    context.lineWidth = width * scale;
-    context.stroke();
-  };
-  const disc = ([x, z]: Point, radius: number, color: string) => {
-    context.beginPath();
-    context.arc(...toMap(x, z), radius * scale, 0, Math.PI * 2);
-    context.fillStyle = color;
-    context.fill();
-  };
-  line(RIVER, '#4f9bb0', RIVER_HALF_WIDTH * 2);
-  disc(LAKE.at, LAKE.radius, '#4f9bb0');
-  for (const path of PATHS) line(path, '#c99f74', 2.4);
-  for (const { at: [x, z], halfX: w, halfZ: d } of [BRIDGE, FOOTBRIDGE]) {
-    context.fillStyle = '#7a5536';
-    context.fillRect(...toMap(x - w, z - d), w * 2 * scale, d * 2 * scale);
-  }
 
   const label = (text: string, x: number, y: number, font: number, fill: string) => {
     context.font = `800 ${font}px system-ui, sans-serif`;
@@ -49,7 +24,6 @@ function drawMap(here: Point) {
     context.fillText(text, clamped, inside);
   };
   for (const { id, name, at } of ZONES) {
-    disc(at, 3.2, '#f4efe2');
     const [x, y] = toMap(...at);
     label(name.replace(/^(La|El) /, '').toUpperCase(), x, y + (id === 'plaza' ? 112 : -84), 80, '#f4efe2');
   }

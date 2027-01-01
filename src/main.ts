@@ -115,13 +115,17 @@ async function start() {
   const lake = createLakeDialog(document.getElementById('lake') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let nearLakeNow = false;
-  addEventListener('keydown', (event) => {
-    if (event.code !== 'Enter' || event.repeat) return;
+  // Enter and the prompt button do the same thing: open whatever is in reach.
+  const interact = () => {
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
     else if (nearTowerNow) contact.open();
     else if (nearLakeNow) lake.open(projectsNow);
     else ficha.openNear();
+  };
+  addEventListener('keydown', (event) => {
+    if (event.code === 'Enter' && !event.repeat) interact();
   });
+  document.getElementById('project')!.addEventListener('click', interact);
   const help = document.getElementById('help')!;
   const close = params.has('zoom');
   if (import.meta.env.DEV) {

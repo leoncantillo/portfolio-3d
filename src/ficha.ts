@@ -63,7 +63,6 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
     dialog.scrollTop = 0;
   };
 
-  prompt.addEventListener('click', () => { if (near) open(near); });
   dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => disposeCarousel?.());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });

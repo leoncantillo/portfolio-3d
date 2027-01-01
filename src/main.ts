@@ -15,6 +15,8 @@ import { loadWorkshop } from './workshop.ts';
 import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
 import { createCave, createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
+import { createContactDialog, createTowerBoard } from './tower.ts';
+import { nearTower } from './tower-data.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -102,10 +104,15 @@ async function start() {
     skillsNow = live;
     cave.show(live);
   });
+  createTowerBoard(scene, height);
+  const contact = createContactDialog(document.getElementById('tower') as HTMLDialogElement,
+    () => { keys.clear(); controls.reset(); });
   let nearCave: number | null = null;
+  let nearTowerNow = false;
   addEventListener('keydown', (event) => {
     if (event.code !== 'Enter' || event.repeat) return;
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
+    else if (nearTowerNow) contact.open();
     else ficha.openNear();
   });
   const help = document.getElementById('help')!;
@@ -135,7 +142,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -167,10 +174,14 @@ async function start() {
     const stack = near === null && !skillsDialog.isOpen() ? nearStack(next.x, next.z) : null;
     nearCave = stack;
     const group = stack === null ? undefined : skillsNow[stack];
+    nearTowerNow = near === null && stack === null && !contact.isOpen() && nearTower(next.x, next.z);
+    const prompt = document.getElementById('project') as HTMLButtonElement;
     if (group) {
-      const prompt = document.getElementById('project') as HTMLButtonElement;
       prompt.hidden = false;
       prompt.textContent = `Ver «${group.title}» (Enter)`;
+    } else if (nearTowerNow) {
+      prompt.hidden = false;
+      prompt.textContent = 'Ver contacto (Enter)';
     }
 
     const zone = zoneAt(next.x, next.z);

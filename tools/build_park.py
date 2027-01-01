@@ -14,11 +14,20 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = {}
 
 
+# Distinct base colours: identical materials get merged by the glTF optimizer, and then every part
+# takes the same colour. The runtime restyles each part by its material name anyway.
+COLOURS = {'metal': (0.43, 0.46, 0.46), 'rubber': (0.17, 0.18, 0.2), 'wood': (0.63, 0.48, 0.32)}
+
+
 def material(name):
     mat = bpy.data.materials.get(name)
     if not mat:
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
+        mat.diffuse_color = (*COLOURS[name], 1.0)
+        bsdf = mat.node_tree.nodes.get('Principled BSDF')
+        if bsdf:
+            bsdf.inputs['Base Color'].default_value = (*COLOURS[name], 1.0)
     return mat
 
 

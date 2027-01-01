@@ -1,6 +1,7 @@
 // The project sheet: a modal dialog built with textContent only, so project data is never HTML.
 import { MEDIA_BASE, safeHref, type Project } from './projects.ts';
 import { createCarousel } from './gallery.ts';
+import { t } from './i18n.ts';
 
 export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement, viewer: { open(media: Project['gallery'], start: number): void }, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#ficha-body')!;
@@ -73,7 +74,7 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
     setNear(project: Project | null) {
       near = project;
       prompt.hidden = !project || dialog.open;
-      if (project) prompt.textContent = `Ver «${project.title}» (Enter)`;
+      if (project) prompt.textContent = t('prompt.project', { title: project.title });
     },
     openNear() { if (near && !dialog.open) open(near); },
   };

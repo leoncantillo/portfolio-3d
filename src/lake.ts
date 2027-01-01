@@ -6,6 +6,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { safeHref, type Project } from './project-data.ts';
 import { CV_URL } from './site-links.ts';
 import { LAKE_BOARD_AT, timeline, yearsOfPractice } from './lake-data.ts';
+import { t } from './i18n.ts';
 
 export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
   const [x, z] = LAKE_BOARD_AT;
@@ -21,7 +22,7 @@ export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: numbe
   drawWood(context, canvas.width, canvas.height);
   context.textAlign = 'center';
   context.font = 'bold 80px Georgia, serif';
-  carve(context, 'Sobre mí', 256, 170);
+  carve(context, t('sign.about'), 256, 170);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const signMaterial = litMap(texture);
@@ -47,7 +48,7 @@ export function createLakeDialog(dialog: HTMLDialogElement, onOpen: () => void) 
     open(projects: Project[], year = new Date().getFullYear()) {
       const years = yearsOfPractice(year);
       const about = document.createElement('p');
-      about.textContent = `Soy desarrollador backend con más de ${years} años de formación y práctica: arquitectura, lógica de negocio, APIs REST y modelado de datos relacionales. También manejo React en el frontend cuando el proyecto lo requiere.`;
+      about.textContent = t('about.text', { years });
       const events = timeline(projects);
       const list = document.createElement('ol');
       events.forEach(({ date, title, role }) => {
@@ -60,8 +61,8 @@ export function createLakeDialog(dialog: HTMLDialogElement, onOpen: () => void) 
       cv.href = safeHref(CV_URL) ?? '#';
       cv.target = '_blank';
       cv.rel = 'noopener noreferrer';
-      cv.textContent = 'Ver curriculum';
-      body.replaceChildren(heading('h2', 'Sobre mí'), about, heading('h3', 'Trayectoria'), list, cv);
+      cv.textContent = t('about.cv');
+      body.replaceChildren(heading('h2', t('about.title')), about, heading('h3', t('about.timeline')), list, cv);
       onOpen();
       dialog.showModal();
     },

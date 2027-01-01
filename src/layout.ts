@@ -40,3 +40,6 @@ export const PLAZA: Prop[] = [
 
 /** Workshop stands: one per project, each standing on a bench (see scenery.ts). */
 export const STANDS: Point[] = [[27, -7], [27, -3], [31, 7], [31, 4], [35, 4], [31, -10]];
+
+/** Where to stand to use the PC at the plaza's kiosk (settings). */
+export const KIOSK_SPOT: Point = [5.6, -2.8];

@@ -8,7 +8,7 @@ import { loadPlaza } from './plaza.ts';
 import { createControls } from './touch.ts';
 import { createMinimap } from './minimap.ts';
 import { focus } from './toon.ts';
-import { PLAZA } from './layout.ts';
+import { KIOSK_SPOT, PLAZA } from './layout.ts';
 import { refreshProjects, snapshotProjects } from './projects.ts';
 import { createStands } from './stands.ts';
 import { loadWorkshop } from './workshop.ts';
@@ -19,20 +19,28 @@ import { createContactDialog, createTowerBoard } from './tower.ts';
 import { nearTower } from './tower-data.ts';
 import { createLakeBoard, createLakeDialog } from './lake.ts';
 import { nearLakeBoard } from './lake-data.ts';
+import { readSettings, setLanguage, t, translatePage, type Key } from './i18n.ts';
+import { createSettingsDialog } from './settings.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
 const params = new URLSearchParams(location.search);
 const zoneLabel = document.getElementById('zone')!;
+// Language and time of day come from the settings at the plaza's PC.
+const saved = readSettings();
+setLanguage(saved.language);
+translatePage();
+let manualHour: number | null = saved.hour;
 // ?hour=18.5 shows any time of day; otherwise the visitor's own clock.
 const fixedHour = params.get('hour');
-const hourNow = () => (fixedHour !== null ? Number(fixedHour) : new Date().getHours() + new Date().getMinutes() / 60);
+const clockHour = () => new Date().getHours() + new Date().getMinutes() / 60;
+const hourNow = () => (fixedHour !== null ? Number(fixedHour) : manualHour ?? clockHour());
 
 async function start() {
   await RAPIER.init();
   // Phones: fewer pixels and a smaller shadow map.
   const touch = matchMedia('(pointer: coarse)').matches;
-  if (touch) document.getElementById('help')!.textContent = 'Joystick: caminar (a fondo, correr) · Arrastra para girar · Pellizca para acercar';
+  document.getElementById('help')!.textContent = t(touch ? 'help.touch' : 'help.keys');
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: !params.has('webgpu') });
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -115,11 +123,15 @@ async function start() {
   const lake = createLakeDialog(document.getElementById('lake') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let nearLakeNow = false;
+  const settings = createSettingsDialog(document.getElementById('settings') as HTMLDialogElement,
+    () => { keys.clear(); controls.reset(); }, (hour) => { manualHour = hour; });
+  let nearSettingsNow = false;
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
     else if (nearTowerNow) contact.open();
     else if (nearLakeNow) lake.open(projectsNow);
+    else if (nearSettingsNow) settings.open();
     else ficha.openNear();
   };
   addEventListener('keydown', (event) => {
@@ -153,7 +165,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -189,19 +201,26 @@ async function start() {
     const prompt = document.getElementById('project') as HTMLButtonElement;
     if (group) {
       prompt.hidden = false;
-      prompt.textContent = `Ver «${group.title}» (Enter)`;
+      prompt.textContent = t('prompt.skills', { title: group.title });
     } else if (nearTowerNow) {
       prompt.hidden = false;
-      prompt.textContent = 'Ver contacto (Enter)';
+      prompt.textContent = t('prompt.contact');
     }
     nearLakeNow = !nearTowerNow && stack === null && near === null && !lake.isOpen() && nearLakeBoard(next.x, next.z);
     if (nearLakeNow) {
       prompt.hidden = false;
-      prompt.textContent = 'Ver sobre mí (Enter)';
+      prompt.textContent = t('prompt.about');
     }
 
+    // The PC at the plaza's kiosk.
+    nearSettingsNow = near === null && stack === null && !nearTowerNow && !nearLakeNow && !settings.isOpen()
+      && Math.hypot(next.x - KIOSK_SPOT[0], next.z - KIOSK_SPOT[1]) < 2.4;
+    if (nearSettingsNow) {
+      prompt.hidden = false;
+      prompt.textContent = t('prompt.settings');
+    }
     const zone = zoneAt(next.x, next.z);
-    zoneLabel.textContent = zone?.name ?? 'Bosque';
+    zoneLabel.textContent = zone ? t(`zone.${zone.id}` as Key) : t('zone.default');
     if (zone && zone.id !== zoneId) sinceArrival = 0;
     zoneId = zone?.id;
     sinceArrival += delta;
@@ -225,5 +244,5 @@ async function start() {
 
 start().catch((error) => {
   console.error(error);
-  zoneLabel.textContent = 'No se pudo cargar el mundo. Revisa la consola.';
+  zoneLabel.textContent = t('error.world');
 });

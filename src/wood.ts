@@ -1,4 +1,5 @@
 // Carved wood on a canvas: grain and engraved lettering. Canvas only, so Node can import it.
+import type RAPIER from '@dimforge/rapier3d-compat';
 /** Carved wood: grain lines and a dark engraved letter with a light edge, so text looks cut into the board. */
 export function drawWood(context: CanvasRenderingContext2D, width: number, height: number) {
   const base = context.createLinearGradient(0, 0, width, height);
@@ -25,4 +26,9 @@ export function carve(context: CanvasRenderingContext2D, text: string, x: number
   context.fillText(text, x, y + 2);
   context.fillStyle = '#3a2413';
   context.fillText(text, x, y);
+}
+
+/** A solid post: the player cannot walk through it. Cylinders need no rotation. */
+export function addPostCollider(physics: RAPIER.World, rapier: typeof RAPIER, x: number, y: number, z: number, halfHeight: number, radius: number) {
+  physics.createCollider(rapier.ColliderDesc.cylinder(halfHeight, radius).setTranslation(x, y + halfHeight, z));
 }

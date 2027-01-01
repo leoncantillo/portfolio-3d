@@ -1,11 +1,12 @@
 // The tower: contact links on a wooden board. Approach and press Enter (or tap) to read them.
 import * as THREE from 'three/webgpu';
 import { litMap, toon } from './toon.ts';
-import { drawWood, carve } from './wood.ts';
+import { addPostCollider, drawWood, carve } from './wood.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONTACT_LINKS, EMAIL, TOWER_AT, safeHref } from './tower-data.ts';
 
 /** Board at the foot of the tower. */
-export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: number) => number) {
+export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
   const [x, z] = TOWER_AT;
   const group = new THREE.Group();
   group.position.set(x, height(x, z), z);
@@ -22,9 +23,15 @@ export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: numb
   carve(context, 'Contacto', 256, 170);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), litMap(texture));
+  const signMaterial = litMap(texture);
+  signMaterial.side = THREE.DoubleSide;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), signMaterial);
+  addPostCollider(physics, rapier, x, height(x, z), z, 1.0, 0.25);
   sign.position.set(0, 1.9, 0.18);
-  group.add(post, sign);
+  const back = sign.clone();
+  back.position.z = -0.18;
+  back.rotation.y = Math.PI;
+  group.add(post, sign, back);
   scene.add(group);
 }
 

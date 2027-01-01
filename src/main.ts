@@ -97,7 +97,7 @@ async function start() {
     projectsNow = live;
     stands.show(live);
   });
-  const cave = createCave(scene, height);
+  const cave = createCave(scene, height, physics, RAPIER);
   const skillsDialog = createSkillsDialog(document.getElementById('skills') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let skillsNow = snapshotSkills();
@@ -106,12 +106,12 @@ async function start() {
     skillsNow = live;
     cave.show(live);
   });
-  createTowerBoard(scene, height);
+  createTowerBoard(scene, height, physics, RAPIER);
   const contact = createContactDialog(document.getElementById('tower') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let nearCave: number | null = null;
   let nearTowerNow = false;
-  createLakeBoard(scene, height);
+  createLakeBoard(scene, height, physics, RAPIER);
   const lake = createLakeDialog(document.getElementById('lake') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let nearLakeNow = false;

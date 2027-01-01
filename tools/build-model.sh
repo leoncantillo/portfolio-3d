@@ -24,3 +24,6 @@ npx gltf-transform optimize "$tmp/dock.glb" src/assets/dock.glb \
 blender -b --factory-startup --python-exit-code 1 --python tools/build_park.py -- "$tmp/park.glb" >/dev/null
 npx gltf-transform optimize "$tmp/park.glb" src/assets/park.glb \
   --compress meshopt --simplify false --join false --flatten false --instance false --palette false
+blender -b --factory-startup --python-exit-code 1 --python tools/build_refuge.py -- "$tmp/refuge.glb" >/dev/null
+npx gltf-transform optimize "$tmp/refuge.glb" src/assets/refuge.glb \
+  --compress meshopt --simplify false --join false --flatten false --instance false --palette false

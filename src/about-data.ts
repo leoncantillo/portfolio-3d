@@ -3,7 +3,7 @@ import type { Point } from './world.ts';
 import type { Project } from './project-data.ts';
 
 /** Where the refuge's board stands, beside the path. */
-export const ABOUT_AT: Point = [28, -4];
+export const ABOUT_AT: Point = [29, -6.5];
 const REACH = 2.4;
 export function nearAbout(x: number, z: number): boolean {
   return Math.hypot(x - ABOUT_AT[0], z - ABOUT_AT[1]) < REACH;

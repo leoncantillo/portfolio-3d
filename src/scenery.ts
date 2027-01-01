@@ -111,17 +111,6 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   for (const [x, z] of STANDS) {
     physics.createCollider(rapier.ColliderDesc.cuboid(0.55, 0.45, 0.55).setTranslation(x, height(x, z) + 0.45, z));
   }
-  // The refuge: a cabin and a campfire, plain volumes until it is designed.
-  block([35, -5], [4, 2.6, 3.4], PALETTE.wood);
-  add(new THREE.ConeGeometry(3.4, 1.8, 4), 0x9a4f35, 35, height(35, -5) + 3.5, -5).rotation.y = Math.PI / 4;
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    add(new THREE.DodecahedronGeometry(0.22), PALETTE.stone, 30 + Math.cos(a) * 0.7, height(30, 3) + 0.1, 3 + Math.sin(a) * 0.7);
-  }
-  add(new THREE.ConeGeometry(0.35, 0.8, 5), 0xf2a23a, 30, height(30, 3) + 0.4, 3);
-  physics.createCollider(rapier.ColliderDesc.cylinder(0.5, 0.9).setTranslation(30, height(30, 3) + 0.5, 3));
-  // Milestones of the journey along the way there.
-  for (const [x, z] of [[18, -1], [22, -1.7], [26, -2.3]]) block([x, z], [0.4, 1.1, 0.4], PALETTE.wood);
   // The water wheel on the river's bank.
   const wheel = add(new THREE.TorusGeometry(1.6, 0.28, 6, 14), PALETTE.wood, -13, 0.6, 17);
   wheel.rotation.y = Math.PI / 3;

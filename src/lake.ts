@@ -28,9 +28,9 @@ export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: numbe
   const signMaterial = litMap(texture);
   // A thin carved board: the text shows on both faces, so it reads from every side.
   const edge = toon(0xa77b52);
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.16), [edge, edge, edge, edge, signMaterial, signMaterial]);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.45), [edge, edge, edge, edge, signMaterial, signMaterial]);
   addPostCollider(physics, rapier, x, height(x, z), z, 1.0, 0.25);
-  sign.position.set(0, 1.9, 0.18);
+  sign.position.set(0, 1.9, 0);
   group.add(post, sign);
   scene.add(group);
 }

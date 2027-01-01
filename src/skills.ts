@@ -1,10 +1,6 @@
-// The cave: three skill stacks. Approach one and press Enter (or tap) to read the groups.
-import * as THREE from 'three/webgpu';
+// Skill groups: approach one of the cave's monitors and press Enter (or tap) to read it.
 import snapshot from './data/skills.json';
-import { litMap, toon } from './toon.ts';
 import { skillTitle } from './i18n.ts';
-import { addPostCollider, carve, drawWood } from './wood.ts';
-import type RAPIER from '@dimforge/rapier3d-compat';
 import { parseSkills, SKILLS_URL, type SkillGroup } from './skill-data.ts';
 import { CAVE_STACKS, nearStack } from './skill-data.ts';
 export { CAVE_STACKS, nearStack };
@@ -50,50 +46,5 @@ export function createSkillsDialog(dialog: HTMLDialogElement, onOpen: () => void
       dialog.showModal();
     },
     isOpen: () => dialog.open,
-  };
-}
-
-/** Three stacks of wood at the cave mouth, each carrying a sign with one skill group. */
-export function createCave(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
-  const wood = toon(0x6e4a32);
-  const signs = CAVE_STACKS.map(([x, z]) => {
-    const group = new THREE.Group();
-    group.position.set(x, height(x, z), z);
-    group.rotation.y = Math.atan2(-x, -z);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.5), wood);
-    post.position.y = 1.1;
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 640;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const signMaterial = litMap(texture);
-    // A thin carved board: the text shows on both faces, so it reads from every side.
-    const edge = toon(0xa77b52);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.38, 0.6), [edge, edge, edge, edge, signMaterial, signMaterial]);
-    addPostCollider(physics, rapier, x, height(x, z), z, 1.1, 0.6);
-    sign.position.set(0, 1.5, 0);
-    group.add(post, sign);
-    scene.add(group);
-    return { canvas, texture, sign };
-  });
-  const draw = (canvas: HTMLCanvasElement, group?: SkillGroup) => {
-    const context = canvas.getContext('2d')!;
-    drawWood(context, canvas.width, canvas.height);
-    context.textAlign = 'center';
-    context.font = 'bold 70px Georgia, serif';
-    carve(context, group ? skillTitle(group) : '…', 256, 100);
-    context.font = 'bold 42px Georgia, serif';
-    (group?.skills ?? []).slice(0, 10).forEach(({ label }, i) => carve(context, label, 256, 190 + i * 48));
-  };
-  signs.forEach(({ canvas }) => draw(canvas));
-
-  return {
-    show(groups: SkillGroup[]) {
-      signs.forEach(({ canvas, texture }, index) => {
-        draw(canvas, groups[index]);
-        texture.needsUpdate = true;
-      });
-    },
   };
 }

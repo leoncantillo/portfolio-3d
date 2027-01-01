@@ -91,12 +91,6 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     physics.createCollider(rapier.ColliderDesc.cuboid(halfX, 0.15, halfZ).setTranslation(x, -0.12, z));
   }
 
-  // Cave: rock shell open to the south-east.
-  block([-31, -22], [3, 6, 12], PALETTE.stone);
-  block([-26, -28], [12, 6, 3], PALETTE.stone);
-  block([-21, -26], [2.5, 4, 3], PALETTE.stone);
-  block([-29, -16], [3, 4, 2.5], PALETTE.stone);
-  block([-28, -24], [1.2, 1.8, 3], PALETTE.tech);
   // Workshop: the shed is in workshop.ts; six project stands here.
   for (const [x, z] of STANDS) {
     block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);

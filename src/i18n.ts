@@ -3,8 +3,8 @@ export type Language = 'es' | 'en';
 
 export const STRINGS = {
   es: {
-    'help.keys': 'WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: ver',
-    'help.touch': 'Joystick: caminar (a fondo, correr) · Arrastra para girar · Pellizca para acercar',
+    'help.keys': 'WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: mirar · Rueda o +/-: zoom · M: mapa · Enter: ver',
+    'help.touch': 'Joystick: caminar (a fondo, correr) · Arrastra para mirar · Pellizca para acercar',
     'zone.default': 'Bosque',
     'zone.plaza': 'La plaza', 'zone.cave': 'La cueva', 'zone.workshop': 'El taller', 'zone.refuge': 'El refugio', 'zone.dock': 'El muelle',
     // One word each, for the signpost and the map board.
@@ -45,8 +45,8 @@ export const STRINGS = {
     'hint.settings': 'La configuración está en el kiosco del PC',
   },
   en: {
-    'help.keys': 'WASD or arrows: walk · Shift: run · Q/E or drag: turn camera · Wheel or +/-: zoom · M: map · Enter: view',
-    'help.touch': 'Joystick: walk (push fully to run) · Drag to turn · Pinch to zoom',
+    'help.keys': 'WASD or arrows: walk · Shift: run · Q/E or drag: look around · Wheel or +/-: zoom · M: map · Enter: view',
+    'help.touch': 'Joystick: walk (push fully to run) · Drag to look · Pinch to zoom',
     'zone.default': 'Forest',
     'zone.plaza': 'The plaza', 'zone.cave': 'The cave', 'zone.workshop': 'The workshop', 'zone.refuge': 'The refuge', 'zone.dock': 'The dock',
     'place.plaza': 'Plaza', 'place.cave': 'Cave', 'place.workshop': 'Workshop', 'place.refuge': 'Refuge', 'place.dock': 'Dock',

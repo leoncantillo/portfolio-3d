@@ -129,7 +129,7 @@ async function start() {
   // The gear fountain hints where the settings are, once per visit to the plaza.
   const fountain = PLAZA.find((item) => item.model === 'Fountain')!.at;
   const hint = document.getElementById('hint')!;
-  let hinted = false;
+  let atFountain = false;
   let hintTimer = 0;
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
@@ -217,8 +217,11 @@ async function start() {
       prompt.textContent = t('prompt.about');
     }
 
-    if (!hinted && Math.hypot(next.x - fountain[0], next.z - fountain[1]) < 4) {
-      hinted = true;
+    // Shows each time the visitor arrives at the fountain (leaving it re-arms the hint).
+    const fountainDistance = Math.hypot(next.x - fountain[0], next.z - fountain[1]);
+    if (fountainDistance > 6) atFountain = false;
+    if (!atFountain && fountainDistance < 4) {
+      atFountain = true;
       hint.hidden = false;
       hint.classList.remove('fade');
       window.clearTimeout(hintTimer);

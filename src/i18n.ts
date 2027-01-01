@@ -1,4 +1,4 @@
-// Interface languages. Project and skill content comes from the API and stays in Spanish.
+// Interface languages. Project text comes from the API, in both languages (see project-data.ts).
 export type Language = 'es' | 'en';
 
 export const STRINGS = {

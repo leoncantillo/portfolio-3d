@@ -98,7 +98,7 @@ export function propMaterials(): Record<string, THREE.Material> {
     stone: toon(0xa9b2a3), stone_dark: toon(0x7f897d), metal: toon(0x6d7675),
     roof: toon(0x9a4f35), roof_dark: toon(0x7d3d2c), cream: toon(0xe8dcc0), moss: toon(0x78945b),
     leaf: toon(0x4f7544), leaf_dark: toon(0x344f38), leaf_light: toon(0x8aa857),
-    flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: warmGlass(),
+    rubber: toon(0x2b2f33), flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: warmGlass(),
   };
   Object.values(solid).forEach(seeThrough);
   return { ...solid, water: waterMaterial() };

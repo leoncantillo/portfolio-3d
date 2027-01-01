@@ -18,6 +18,7 @@ import { createCave, createSkillsDialog, nearStack, refreshSkills, snapshotSkill
 import { createContactDialog, createTowerBoard } from './tower.ts';
 import { nearTower } from './tower-data.ts';
 import { createLakeBoard, createLakeDialog } from './lake.ts';
+import { loadPark } from './park.ts';
 import { nearLakeBoard } from './lake-data.ts';
 import { readSettings, setLanguage, t, translatePage, type Key } from './i18n.ts';
 import { createSettingsDialog } from './settings.ts';
@@ -56,6 +57,7 @@ async function start() {
   const forest = buildScenery(scene, physics, RAPIER);
   const stands = createStands(scene, height);
   stands.useFigures(await loadWorkshop(scene, physics, RAPIER));
+  await loadPark(scene, physics, RAPIER);
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   const grass = createGrass(scene);
 

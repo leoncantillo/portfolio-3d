@@ -43,8 +43,13 @@ def add_mesh(bm, tmp):
     bpy.data.meshes.remove(mesh)
 
 
+def to_blender(x, dz, z=0.0):
+    """Park offsets (x, dz, height) to Blender (x, y, z): the depth axis is flipped, as in park-data.ts."""
+    return (x, -dz, z)
+
+
 def segment(mat, a, b, radius=0.028):
-    """A straight tube from point a to point b, both (x, y, z) in Blender's Z-up space."""
+    """A straight tube from a to b, both in Blender coordinates."""
     a, b = Vector(a), Vector(b)
     tmp = bmesh.new()
     bmesh.ops.create_cone(tmp, cap_ends=True, segments=8, radius1=radius, radius2=radius, depth=(b - a).length)
@@ -54,12 +59,17 @@ def segment(mat, a, b, radius=0.028):
     add_mesh(part(mat), tmp)
 
 
-def upright(mat, x, y, height, radius=0.06):
-    segment(mat, (x, y, 0), (x, y, height), radius)
+def upright(mat, x, dz, height, radius=0.05):
+    segment(mat, to_blender(x, dz), to_blender(x, dz, height), radius)
 
 
-def ring(mat, cx, cy, cz, radius=0.15, tube=0.04, steps=24):
-    """A ring in the vertical x-z plane, centred at (cx, cy, cz)."""
+def rail(mat, x1, dz1, x2, dz2, height, radius=0.03):
+    segment(mat, to_blender(x1, dz1, height), to_blender(x2, dz2, height), radius)
+
+
+def ring(mat, cx, dz, cz, radius=0.15, tube=0.04, steps=24):
+    """A ring in the vertical x-z plane, centred at park offsets (cx, dz) and height cz."""
+    cy = -dz
     for i in range(steps):
         a0 = 2 * math.pi * i / steps
         a1 = 2 * math.pi * (i + 1) / steps
@@ -76,33 +86,28 @@ def box(mat, centre, size):
     add_mesh(part(mat), tmp)
 
 
-# Rubber pad, 8 x 6 m, top surface at 2 cm.
+# Black rubber pad, 8 x 6 m, top surface at 2 cm.
 box('rubber', (0, 0, 0.01), (8.0, 6.0, 0.02))
 
-# Climbing cage, in metal: posts 2.5 m tall, 2.6 m wide, 2.4 m deep. The front (+y) is open to walk in.
-# Rails at 0.9, 1.6 and 2.4 m on the left, right and back; a top frame on all sides.
-cage = [(-3.1, -1.2), (-3.1, 1.2), (-0.5, -1.2), (-0.5, 1.2)]
-for x, y in cage:
-    upright('metal', x, y, 2.5, 0.07)
-for z in (0.9, 1.6, 2.4):
-    segment('metal', (-3.1, -1.2, z), (-3.1, 1.2, z), 0.05)   # left side
-    segment('metal', (-0.5, -1.2, z), (-0.5, 1.2, z), 0.05)   # right side
-    segment('metal', (-3.1, -1.2, z), (-0.5, -1.2, z), 0.05)  # back
-# Top frame across the open front too.
-segment('metal', (-3.1, 1.2, 2.4), (-0.5, 1.2, 2.4), 0.05)
-# Cross bar under the top, across the cage, where the rings hang.
-segment('metal', (-1.8, -1.2, 2.4), (-1.8, 1.2, 2.4), 0.05)
+# Row of four posts. The first is short (1.3 m) with a low bar to the second; the rest are 2.3 m.
+posts = [(-3.0, 0.6, 1.3), (-1.0, 0.6, 2.3), (1.5, 0.6, 2.3), (3.0, 0.6, 2.3)]
+for x, dz, h in posts:
+    upright('metal', x, dz, h)
+rail('metal', -3.0, 0.6, -1.0, 0.6, 1.1)     # low bar
+rail('metal', -1.0, 0.6, 1.5, 0.6, 2.3)      # high bar (rings hang here)
+rail('metal', 1.5, 0.6, 3.0, 0.6, 2.3)       # high bar
 
-# Wooden rings (the only wood) hang from the cross bar on short ropes, centre at 1.9 m.
-for y in (-0.4, 0.4):
-    segment('metal', (-1.8, y, 2.4), (-1.8, y, 2.18), 0.012)
-    ring('wood', -1.8, y, 1.9, radius=0.15, tube=0.04)
+# Wooden rings (the only wood) on short ropes from the high bar, centre at 1.9 m.
+for x in (-0.3, 0.4):
+    segment('metal', to_blender(x, 0.6, 2.3), to_blender(x, 0.6, 2.12), 0.012)
+    ring('wood', x, 0.6, 1.9)
 
-# Parallel bars beside the cage: four metal posts, two bars 1.2 m high between them.
-for x, y in [(0.9, -1.0), (0.9, 1.0), (1.9, -1.0), (1.9, 1.0)]:
-    upright('metal', x, y, 1.2, 0.06)
-for x in (0.9, 1.9):
-    segment('metal', (x, -1.0, 1.2), (x, 1.0, 1.2), 0.045)
+# Stretch hoops in front of the row: two tall (top at 0.75 m), two low (top at 0.4 m).
+# Each is a U: two legs, and a top bar across the depth.
+for x, top in [(-2.2, 0.75), (-1.4, 0.75), (1.6, 0.4), (2.4, 0.4)]:
+    upright('metal', x, 0.8, top, 0.025)
+    upright('metal', x, 1.6, top, 0.025)
+    rail('metal', x, 0.8, x, 1.6, top, 0.025)
 
 root = bpy.data.objects.new('Park', None)
 bpy.context.collection.objects.link(root)

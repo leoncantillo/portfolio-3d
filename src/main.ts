@@ -75,6 +75,7 @@ async function start() {
 
   const leon = await loadLeon();
   scene.add(leon.root);
+  leon.root.position.set(spawn.x, groundHeight(spawn.x, spawn.z), spawn.z);
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
   const resize = () => {
@@ -92,11 +93,16 @@ async function start() {
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
   let yaw = Number(params.get('yaw') ?? 0);
+  // ?explore: a free camera for whoever builds the site (explore.ts). Visitors never load it.
+  let explorer: ReturnType<typeof import('./explore.ts').createExplorer> | undefined;
   // The player's zoom: camera distance factor.
   let wanted = 1;
   let distance = 1;
   const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
-    (factor) => (wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6)));
+    (factor) => {
+      if (explorer?.active()) explorer.zoom(factor);
+      else wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6);
+    });
   const minimap = createMinimap(() => { keys.clear(); controls.reset(); });
   const viewer = createViewer(document.getElementById('viewer') as HTMLDialogElement);
   const ficha = createFicha(document.getElementById('ficha') as HTMLDialogElement,
@@ -135,6 +141,7 @@ async function start() {
   let hintTimer = 0;
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
+    if (explorer?.active()) return;
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
     else if (nearTowerNow) contact.open();
     else if (nearLakeNow) lake.open(projectsNow);
@@ -151,9 +158,23 @@ async function start() {
     // Lets a script walk León along the paths with the real colliders.
     Object.assign(window, { village: { position: () => collider.translation(), face: (angle: number) => (yaw = angle) } });
   }
-  // ?cam=x,y,z,tx,ty,tz holds the camera still on a target, to review a model without León in the way.
-  const fixedCamera = import.meta.env.DEV ? params.get('cam')?.split(',').map(Number) : undefined;
   const pressed = (...codes: string[]) => (codes.some((code) => keys.has(code)) ? 1 : 0);
+
+  if (params.has('explore')) {
+    const { createExplorer } = await import('./explore.ts');
+    explorer = createExplorer({
+      canvas: renderer.domElement, camera, scene, physics, rapier: RAPIER,
+      onWalk: ([x, , z], facing) => {
+        keys.clear();
+        yaw = facing;
+        first = true;
+        fall = 0;
+        // Water and the far side of the mountains are out of bounds: León stays where he was.
+        if (!isBlocked(x, z)) collider.setTranslation({ x, y: groundHeight(x, z) + HEIGHT / 2 + 0.05, z });
+      },
+    });
+    Object.assign(window, { explorer });
+  }
 
   const timer = new THREE.Timer();
   const move = new THREE.Vector3();
@@ -168,6 +189,20 @@ async function start() {
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const delta = Math.min(timer.getDelta(), 0.05);
+    if (explorer?.active()) {
+      const { ground: [x, y, z], facing } = explorer.update(delta, pressed, controls.stick());
+      // Nothing stands between the camera and León now, so nothing should dissolve.
+      focus.value.copy(camera.position);
+      focus.value.y += 0.01;
+      const zone = zoneAt(x, z)?.id;
+      zoneLabel.textContent = t((zone ? `zone.${zone}` : 'zone.default') as Key);
+      minimap.update(x, z, facing, zone);
+      leon.update(delta, 'idle');
+      environment.update(delta, { x, y, z }, hourNow());
+      updatePlaza(delta);
+      renderer.render(scene, camera);
+      return;
+    }
     yaw += (pressed('KeyQ') - pressed('KeyE')) * 1.8 * delta;
 
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
@@ -254,10 +289,6 @@ async function start() {
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));
     first = false;
     camera.lookAt(target);
-    if (fixedCamera) {
-      camera.position.fromArray(fixedCamera);
-      camera.lookAt(fixedCamera[3], fixedCamera[4], fixedCamera[5]);
-    }
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());

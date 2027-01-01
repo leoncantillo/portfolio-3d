@@ -28,6 +28,27 @@ export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: numb
   scene.add(group);
 }
 
+/** Copies the mail address and says so on the button. Falls back to a hidden field where the clipboard API is blocked. */
+async function copyEmail(button: HTMLButtonElement) {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(EMAIL);
+    copied = true;
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = EMAIL;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.append(field);
+    field.select();
+    copied = document.execCommand('copy');
+    field.remove();
+  }
+  button.textContent = copied ? '¡Copiado!' : 'No se pudo: selecciona el correo';
+  window.setTimeout(() => { button.textContent = 'Copiar'; }, 2500);
+}
+
 /** The contact dialog: built with textContent only; the mail address is copied with a button. */
 export function createContactDialog(dialog: HTMLDialogElement, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#tower-body')!;
@@ -49,7 +70,7 @@ export function createContactDialog(dialog: HTMLDialogElement, onOpen: () => voi
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = 'Copiar';
-          button.addEventListener('click', () => { navigator.clipboard?.writeText(EMAIL).catch(() => {}); });
+          button.addEventListener('click', () => { void copyEmail(button); });
           item.append(' ', button);
         }
         list.append(item);

@@ -1,0 +1,98 @@
+{
+  "skills": [
+    {
+      "title": "Servidor",
+      "modifier": "server",
+      "skills": [
+        {
+          "icon": "C",
+          "label": "C"
+        },
+        {
+          "icon": "Cpp",
+          "label": "C++"
+        },
+        {
+          "icon": "Java",
+          "label": "Java"
+        },
+        {
+          "icon": "Kotlin",
+          "label": "Kotlin"
+        },
+        {
+          "icon": "Spring",
+          "label": "Spring Boot"
+        },
+        {
+          "icon": "TypeScript",
+          "label": "TypeScript"
+        },
+        {
+          "icon": "Nodejs",
+          "label": "NodeJs"
+        },
+        {
+          "icon": "Expressjs",
+          "label": "ExpressJs"
+        },
+        {
+          "icon": "MySQL",
+          "label": "MySQL"
+        },
+        {
+          "icon": "PostgreSQL",
+          "label": "PostgreSQL"
+        },
+        {
+          "icon": "Php",
+          "label": "PHP"
+        }
+      ]
+    },
+    {
+      "title": "Cliente",
+      "modifier": "client",
+      "skills": [
+        {
+          "icon": "JavaScript",
+          "label": "JavaScript"
+        },
+        {
+          "icon": "React",
+          "label": "React"
+        },
+        {
+          "icon": "Threejs",
+          "label": "ThreeJs"
+        }
+      ]
+    },
+    {
+      "title": "Herramientas",
+      "modifier": "tools",
+      "skills": [
+        {
+          "icon": "Git",
+          "label": "Git"
+        },
+        {
+          "icon": "Docker",
+          "label": "Docker"
+        },
+        {
+          "icon": "Postman",
+          "label": "Postman"
+        },
+        {
+          "icon": "Vite",
+          "label": "Vite"
+        },
+        {
+          "icon": "WordPress",
+          "label": "Wordpress"
+        }
+      ]
+    }
+  ]
+}

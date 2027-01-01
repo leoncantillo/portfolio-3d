@@ -34,6 +34,10 @@
     dialog { width: min(92vw, 560px); max-height: 88dvh; padding: 0; border: 0; border-radius: 14px; background: #f4efe2; color: #1d2b1f;
       user-select: text; -webkit-user-select: text; overscroll-behavior: contain; }
     dialog::backdrop { background: #101a12cc; }
+    dialog.skills #skills-body, dialog.skills { padding: 0; }
+    dialog.skills #skills-body { padding: 26px 24px 20px; font: 15px/1.5 system-ui, sans-serif; }
+    dialog.skills h3 { margin: 14px 0 4px; font-size: 17px; }
+    dialog.skills ul { margin: 0; padding-left: 18px; columns: 2; }
     #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
     #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
     #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }
@@ -79,6 +83,10 @@
     <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa">×</button></div>
   </div>
   <button id="project" type="button" hidden></button>
+  <dialog id="skills" class="skills" aria-label="Habilidades">
+    <button class="close" type="button" aria-label="Cerrar">×</button>
+    <div id="skills-body"></div>
+  </dialog>
   <dialog id="ficha" aria-label="Ficha del proyecto">
     <button class="close" type="button" aria-label="Cerrar la ficha">×</button>
     <div id="ficha-body"></div>

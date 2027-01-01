@@ -165,7 +165,11 @@ async function start() {
     else ficha.openNear();
   };
   addEventListener('keydown', (event) => {
-    if (event.code === 'Enter' && !event.repeat) interact();
+    // A focused control keeps its own Enter.
+    if (event.code !== 'Enter' || event.repeat || (event.target as Element).closest('button, a, input, select, dialog')) return;
+    // Otherwise the same keystroke presses the close button of the dialog it just opened.
+    event.preventDefault();
+    interact();
   });
   document.getElementById('project')!.addEventListener('click', interact);
   const help = document.getElementById('help')!;

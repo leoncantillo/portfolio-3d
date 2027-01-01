@@ -155,7 +155,7 @@ for radius, planet in ((0.32, 'stone'), (0.46, 'roof'), (0.6, 'leaf_light')):
     ring(F, 'metal', (0, 0, 0.9), radius, 0.012, sides=4, segments=28)
     ball(F, planet, (radius, 0, 0.9), 0.06, subdivisions=1)
 
-F = figure('sgpm-parking-management-system')  # Parking gate: booth, barrier arm, P sign, a car.
+F = figure('sgpm-parking-management-system')  # Motorcycle parking gate: booth, barrier arm, P sign, a motorcycle.
 box(F, 'stone_dark', (0, 0, 0.05), (1.3, 1.1, 0.1))
 # Booth where the guard checks the entry, with a window and a roof.
 box(F, 'wood', (-0.3, -0.3, 0.45), (0.5, 0.5, 0.7))
@@ -170,12 +170,12 @@ for i in range(3):
 box(F, 'bark', (-0.6, 0.35, 0.7), (0.06, 0.06, 0.9))
 box(F, 'brass', (-0.6, 0.35, 1.3), (0.4, 0.04, 0.4))
 box(F, 'bark', (-0.6, 0.35, 1.3), (0.2, 0.02, 0.26), bevel=0)
-# Car waiting at the gate.
-box(F, 'roof', (0.2, 0.35, 0.22), (0.7, 0.36, 0.2))
-box(F, 'wood_light', (0.15, 0.35, 0.4), (0.4, 0.3, 0.16))
-for x in (-0.1, 0.5):
-    for y in (0.2, 0.5):
-        cylinder(F, 'bark', (x, y, 0.1), 0.08, 0.06, rot=(math.pi / 2, 0, 0))
+# Motorcycle waiting at the gate: frame, seat, handlebar and two wheels.
+box(F, 'wood', (0.25, 0.35, 0.3), (0.55, 0.12, 0.08), rot=(0, 0, 0.3))
+box(F, 'roof', (0.05, 0.35, 0.42), (0.3, 0.1, 0.1))
+cylinder(F, 'bark', (0.45, 0.25, 0.42), 0.03, 0.3, rot=(0.3, 0, 0))
+for y in (0.15, 0.55):
+    cylinder(F, 'bark', (0.5 if y < 0.3 else -0.05, y, 0.12), 0.11, 0.05, rot=(math.pi / 2, 0, 0))
 
 F = figure('first-node-rest-api')  # Pulley machine: frame, a wheel, a rope and a bucket.
 box(F, 'bark', (-0.4, 0, 0.5), (0.1, 0.1, 1.0))

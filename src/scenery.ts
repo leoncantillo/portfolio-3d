@@ -5,6 +5,7 @@ import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
 import { nightGlow, toon, waterMaterial } from './toon.ts';
 import { STANDS } from './layout.ts';
 import type { Tree } from './plaza.ts';
+import { PARK_AT, PARK_TREES, nearPark } from './park-data.ts';
 import { PLAZA } from './layout.ts';
 
 export const PALETTE = { forest: 0x344f38, moss: 0x78945b, wood: 0xa77b52, stone: 0xa9b2a3, tech: 0x83d9ce, water: 0x4f9bb0 };
@@ -109,13 +110,16 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   wheel.rotation.y = Math.PI / 3;
   for (const x of [-4, 0, 4]) block([x, 44], [0.4, 1.4, 0.4], PALETTE.wood);
 
+  // Trees around the calisthenics park, placed by hand so they screen it.
+  for (const [dx, dz] of PARK_TREES) trunk([PARK_AT[0] + dx, PARK_AT[1] + dz], 0.35);
+
   // Forest around the valley.
   for (let planted = 0; planted < 150;) {
     const angle = random() * Math.PI * 2;
     const radius = 10 + random() * (WORLD_RADIUS - 8);
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
-    const clear = ZONES.every(({ at, radius: r }) => Math.hypot(x - at[0], z - at[1]) > r)
+    const clear = !nearPark(x, z, 2) && ZONES.every(({ at, radius: r }) => Math.hypot(x - at[0], z - at[1]) > r)
       && PATHS.every((path) => distanceToLine(x, z, path) > 3)
       && distanceToLine(x, z, RIVER) > 4 && Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 2
       && !isBlocked(x, z);

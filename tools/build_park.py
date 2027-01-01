@@ -1,6 +1,7 @@
 # blender -b --factory-startup --python tools/build_park.py -- out.glb
-# The calisthenics park: a climbing cage, parallel bars, stretch hoops and a rubber pad.
-# Offsets match src/park-data.ts. One named root (Park), same material conventions as the plaza.
+# The calisthenics park: a climbing cage with bars at three heights, parallel bars beside it,
+# two rings hanging from the cage, and a rubber pad. Offsets match src/park-data.ts.
+# One named root (Park), with materials named like the other props so the runtime can restyle them.
 import math
 import sys
 
@@ -25,7 +26,7 @@ def part(name):
     return parts.setdefault(name, bmesh.new())
 
 
-def merge(bm, tmp):
+def add_mesh(bm, tmp):
     mesh = bpy.data.meshes.new('tmp')
     tmp.to_mesh(mesh)
     tmp.free()
@@ -33,75 +34,65 @@ def merge(bm, tmp):
     bpy.data.meshes.remove(mesh)
 
 
-def place(bm, at, rot=(0, 0, 0)):
-    matrix = Matrix.LocRotScale(Vector(at), __import__('mathutils').Euler(rot), Vector((1, 1, 1)))
-    bmesh.ops.transform(bm, matrix=matrix, verts=bm.verts)
+def segment(mat, a, b, radius=0.028):
+    """A straight tube from point a to point b, both (x, y, z) in Blender's Z-up space."""
+    a, b = Vector(a), Vector(b)
+    tmp = bmesh.new()
+    bmesh.ops.create_cone(tmp, cap_ends=True, segments=8, radius1=radius, radius2=radius, depth=(b - a).length)
+    rot = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
+    matrix = Matrix.Translation((a + b) / 2) @ rot
+    bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
+    add_mesh(part(mat), tmp)
 
 
-def box(mat, at, size):
+def upright(mat, x, y, height, radius=0.06):
+    segment(mat, (x, y, 0), (x, y, height), radius)
+
+
+def ring(mat, cx, cy, cz, radius=0.26, tube=0.022, steps=20):
+    """A ring in the vertical x-z plane, centred at (cx, cy, cz)."""
+    for i in range(steps):
+        a0 = 2 * math.pi * i / steps
+        a1 = 2 * math.pi * (i + 1) / steps
+        p0 = (cx + radius * math.cos(a0), cy, cz + radius * math.sin(a0))
+        p1 = (cx + radius * math.cos(a1), cy, cz + radius * math.sin(a1))
+        segment(mat, p0, p1, tube)
+
+
+def box(mat, centre, size):
     tmp = bmesh.new()
     bmesh.ops.create_cube(tmp, size=1)
     bmesh.ops.scale(tmp, vec=size, verts=tmp.verts)
-    place(tmp, at)
-    merge(part(mat), tmp)
+    bmesh.ops.transform(tmp, matrix=Matrix.Translation(Vector(centre)), verts=tmp.verts)
+    add_mesh(part(mat), tmp)
 
 
-def pole(mat, x, y, height, radius=0.06):
-    tmp = bmesh.new()
-    bmesh.ops.create_cone(tmp, cap_ends=True, segments=10, radius1=radius, radius2=radius, depth=height)
-    place(tmp, (x, y, height / 2))
-    merge(part(mat), tmp)
+# Rubber pad, 8 x 6 m, top surface at 2 cm.
+box('rubber', (0, 0, 0.01), (8.0, 6.0, 0.02))
 
+# Climbing cage: posts 2.5 m tall, 2.4 m square. Bars at 0.8, 1.6 and 2.4 m on all four sides.
+cage = [(-3.0, -1.2), (-3.0, 1.2), (-0.6, -1.2), (-0.6, 1.2)]
+for x, y in cage:
+    upright('metal', x, y, 2.5)
+for z in (0.8, 1.6, 2.4):
+    segment('metal', (-3.0, -1.2, z), (-3.0, 1.2, z))
+    segment('metal', (-0.6, -1.2, z), (-0.6, 1.2, z))
+    segment('metal', (-3.0, -1.2, z), (-0.6, -1.2, z))
+    segment('metal', (-3.0, 1.2, z), (-0.6, 1.2, z))
+# Cross bar under the top, across the cage, where the rings hang.
+segment('metal', (-1.8, -1.2, 2.4), (-1.8, 1.2, 2.4))
 
-def bar(mat, a, b, z, radius=0.028):
-    """A horizontal bar from a to b (x, y) at height z."""
-    a, b = Vector((a[0], a[1], z)), Vector((b[0], b[1], z))
-    tmp = bmesh.new()
-    bmesh.ops.create_cone(tmp, cap_ends=True, segments=8, radius1=radius, radius2=radius, depth=(b - a).length)
-    direction = (b - a).normalized()
-    rot = Vector((0, 0, 1)).rotation_difference(direction).to_euler()
-    place(tmp, (a + b) / 2, tuple(rot))
-    merge(part(mat), tmp)
+# Rings hang from the cross bar on short ropes, with their centre at 1.9 m.
+for y in (-0.4, 0.4):
+    segment('metal', (-1.8, y, 2.4), (-1.8, y, 2.15), 0.012)
+    ring('metal', -1.8, y, 1.9)
 
-
-def hoop(mat, x, y, height, span=0.9, radius=0.028):
-    """A stretch hoop: an upside-down U on two legs, across the y axis."""
-    half = span / 2
-    for side in (-1, 1):
-        pole(mat, x, y + side * half, height, radius)
-    tmp = bmesh.new()
-    bmesh.ops.create_cone(tmp, cap_ends=True, segments=8, radius1=radius, radius2=radius, depth=span)
-    place(tmp, (0, 0, 0), (math.pi / 2, 0, 0))
-    place(tmp, (x, y, height))
-    merge(part(mat), tmp)
-
-
-# Rubber pad under everything.
-box('rubber', (0, 0, 0.03), (8.2, 6.2, 0.06))
-
-# Climbing cage: posts, a frame at the top, and two rungs on the long sides.
-for x, y in [(-3.0, -1.2), (-3.0, 1.2), (-0.6, -1.2), (-0.6, 1.2)]:
-    pole('metal', x, y, 2.5)
-for z in (2.5,):
-    bar('metal', (-3.0, -1.2), (-3.0, 1.2), z)
-    bar('metal', (-0.6, -1.2), (-0.6, 1.2), z)
-    bar('metal', (-3.0, -1.2), (-0.6, -1.2), z)
-    bar('metal', (-3.0, 1.2), (-0.6, 1.2), z)
-for z in (1.0, 1.7):
-    bar('metal', (-3.0, -1.2), (-3.0, 1.2), z)
-    bar('metal', (-0.6, -1.2), (-0.6, 1.2), z)
-
-# Parallel bars beside the cage: two bars, 1.2 m high, between four posts.
+# Parallel bars beside the cage: four posts, two bars 1.2 m high between them.
 for x, y in [(0.9, -1.0), (0.9, 1.0), (1.9, -1.0), (1.9, 1.0)]:
-    pole('metal', x, y, 1.2)
+    upright('metal', x, y, 1.2)
 for x in (0.9, 1.9):
-    bar('wood_light', (x, -1.0), (x, 1.0), 1.2, 0.04)
+    segment('wood_light', (x, -1.0, 1.2), (x, 1.0, 1.2), 0.04)
 
-# Stretch hoops at the front, like the reference.
-hoop('metal', -1.8, 2.6, 0.6)
-hoop('metal', 1.0, 2.6, 0.6)
-
-roots = {}
 root = bpy.data.objects.new('Park', None)
 bpy.context.collection.objects.link(root)
 for name, bm in parts.items():

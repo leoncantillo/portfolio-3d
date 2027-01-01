@@ -8,8 +8,8 @@ export const PARK_AT: Point = [-28, 30];
 /** Half the rubber pad, metres. Trees keep out of this area plus a margin. */
 export const PARK_HALF = { x: 4, z: 3 };
 
-/** Climbing cage: four posts 2.5 m tall, 2.4 m square. Bars at 0.8, 1.6 and 2.4 m on all sides. */
-export const CAGE_POSTS: Point[] = [[-3.0, -1.2], [-3.0, 1.2], [-0.6, -1.2], [-0.6, 1.2]];
+/** Climbing cage: four wooden posts 2.5 m tall, 2.6 m wide, 2.4 m deep. The front (+z) is open so you can walk in. */
+export const CAGE_POSTS: Point[] = [[-3.1, -1.2], [-3.1, 1.2], [-0.5, -1.2], [-0.5, 1.2]];
 
 /** Rings hang from a cross bar inside the cage, at these offsets (x, z). */
 export const RING_SPOTS: Point[] = [[-1.8, -0.4], [-1.8, 0.4]];

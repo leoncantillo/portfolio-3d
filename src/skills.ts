@@ -69,9 +69,9 @@ export function createCave(scene: THREE.Scene, height: (x: number, z: number) =>
     const signMaterial = litMap(texture);
     // A thin carved board: the text shows on both faces, so it reads from every side.
     const edge = toon(0xa77b52);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.38, 0.16), [edge, edge, edge, edge, signMaterial, signMaterial]);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.38, 0.6), [edge, edge, edge, edge, signMaterial, signMaterial]);
     addPostCollider(physics, rapier, x, height(x, z), z, 1.1, 0.6);
-    sign.position.set(0, 1.5, 0.27);
+    sign.position.set(0, 1.5, 0);
     group.add(post, sign);
     scene.add(group);
     return { canvas, texture, sign };

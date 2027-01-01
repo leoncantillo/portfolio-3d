@@ -1,4 +1,5 @@
 // Tower data and reach: no three.js, so Node can test it.
+import { CV_URL } from './site-links.ts';
 import type { Point } from './world.ts';
 import { safeHref } from './project-data.ts';
 export { safeHref };
@@ -17,7 +18,7 @@ export const CONTACT_LINKS: ContactLink[] = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/leoncantillo/' },
   { label: 'GitHub', href: 'https://github.com/leoncantillo/' },
   { label: 'GitHub (cuenta secundaria)', href: 'https://github.com/ldcantillom/' },
-  { label: 'Curriculum', href: 'https://cvmaker-web-ig7f.onrender.com/#/p/leon-cantillo' },
+  { label: 'Curriculum', href: CV_URL },
 ];
 
 export function nearTower(x: number, z: number): boolean {

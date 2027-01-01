@@ -17,6 +17,8 @@ import { createViewer } from './gallery.ts';
 import { createCave, createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
 import { createContactDialog, createTowerBoard } from './tower.ts';
 import { nearTower } from './tower-data.ts';
+import { createLakeBoard, createLakeDialog } from './lake.ts';
+import { nearLakeBoard } from './lake-data.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -109,10 +111,15 @@ async function start() {
     () => { keys.clear(); controls.reset(); });
   let nearCave: number | null = null;
   let nearTowerNow = false;
+  createLakeBoard(scene, height);
+  const lake = createLakeDialog(document.getElementById('lake') as HTMLDialogElement,
+    () => { keys.clear(); controls.reset(); });
+  let nearLakeNow = false;
   addEventListener('keydown', (event) => {
     if (event.code !== 'Enter' || event.repeat) return;
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
     else if (nearTowerNow) contact.open();
+    else if (nearLakeNow) lake.open(projectsNow);
     else ficha.openNear();
   });
   const help = document.getElementById('help')!;
@@ -142,7 +149,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -182,6 +189,11 @@ async function start() {
     } else if (nearTowerNow) {
       prompt.hidden = false;
       prompt.textContent = 'Ver contacto (Enter)';
+    }
+    nearLakeNow = !nearTowerNow && stack === null && near === null && !lake.isOpen() && nearLakeBoard(next.x, next.z);
+    if (nearLakeNow) {
+      prompt.hidden = false;
+      prompt.textContent = 'Ver sobre mí (Enter)';
     }
 
     const zone = zoneAt(next.x, next.z);

@@ -35,11 +35,13 @@
       user-select: text; -webkit-user-select: text; overscroll-behavior: contain; }
     dialog::backdrop { background: #101a12cc; }
     dialog.skills { width: min(94vw, 720px); padding: 0; background: linear-gradient(160deg, #c49a69, #a87a4b); background-image: repeating-linear-gradient(92deg, rgba(70,40,18,.08) 0 2px, transparent 2px 9px), linear-gradient(160deg, #c49a69, #a87a4b); }
-    dialog.skills #skills-body, dialog.skills #tower-body { padding: 34px 30px 30px; color: #3a2413; text-shadow: 0 2px 0 rgba(255,225,180,.55); font: 20px/1.4 Georgia, serif; }
+    dialog.skills #skills-body, dialog.skills #tower-body, dialog.skills #lake-body { padding: 34px 30px 30px; color: #3a2413; text-shadow: 0 2px 0 rgba(255,225,180,.55); font: 20px/1.4 Georgia, serif; }
     dialog.skills h2 { margin: 0 0 14px; font-size: 40px; }
     dialog.skills ul { margin: 0; padding: 0; list-style: none; columns: 2; font-weight: bold; }
     dialog.skills li { padding: 4px 0; font-size: 24px; }
     dialog.skills a { color: #3a2413; }
+    dialog.skills #lake-body p { font-size: 18px; margin: 0 0 12px; } dialog.skills #lake-body ol { margin: 0 0 12px; padding-left: 20px; font-size: 18px; font-weight: normal; list-style: decimal; columns: 1; }
+    dialog.skills #lake-body li { font-size: 18px; }
     dialog.skills button { font: inherit; background: #3a2413; color: #f4efe2; border: 0; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
     #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
     #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
@@ -93,6 +95,10 @@
   <dialog id="tower" class="skills" aria-label="Contacto">
     <button class="close" type="button" aria-label="Cerrar">×</button>
     <div id="tower-body"></div>
+  </dialog>
+  <dialog id="lake" class="skills" aria-label="Sobre mí">
+    <button class="close" type="button" aria-label="Cerrar">×</button>
+    <div id="lake-body"></div>
   </dialog>
   <dialog id="ficha" aria-label="Ficha del proyecto">
     <button class="close" type="button" aria-label="Cerrar la ficha">×</button>

@@ -12,3 +12,6 @@ npx gltf-transform optimize "$tmp/leon.glb" src/assets/leon.glb \
 blender -b --factory-startup --python-exit-code 1 --python tools/build_plaza.py -- "$tmp/plaza.glb" >/dev/null
 npx gltf-transform optimize "$tmp/plaza.glb" src/assets/plaza.glb \
   --compress meshopt --simplify false --join false --flatten false --instance false --palette false
+blender -b --factory-startup --python-exit-code 1 --python tools/build_workshop.py -- "$tmp/workshop.glb" >/dev/null
+npx gltf-transform optimize "$tmp/workshop.glb" src/assets/workshop.glb \
+  --compress meshopt --simplify false --join false --flatten false --instance false --palette false

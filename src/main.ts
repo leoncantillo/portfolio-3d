@@ -11,6 +11,7 @@ import { focus } from './toon.ts';
 import { PLAZA } from './layout.ts';
 import { refreshProjects, snapshotProjects } from './projects.ts';
 import { createStands } from './stands.ts';
+import { loadWorkshop } from './workshop.ts';
 import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
@@ -41,6 +42,7 @@ async function start() {
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const forest = buildScenery(scene, physics, RAPIER);
   const stands = createStands(scene, height);
+  stands.useFigures(await loadWorkshop(scene, physics, RAPIER));
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   const grass = createGrass(scene);
 

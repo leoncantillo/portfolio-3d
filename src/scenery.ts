@@ -96,8 +96,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   block([-21, -26], [2.5, 4, 3], PALETTE.stone);
   block([-29, -16], [3, 4, 2.5], PALETTE.stone);
   block([-28, -24], [1.2, 1.8, 3], PALETTE.tech);
-  // Workshop: cabin and six project benches.
-  block([35, -5], [7, 4.5, 8], PALETTE.wood);
+  // Workshop: the shed is in workshop.ts; six project stands here.
   for (const [x, z] of STANDS) {
     block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);
   }

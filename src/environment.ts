@@ -22,8 +22,10 @@ export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps:
   scene.fog = new THREE.Fog(0xf0cfa0, 38, 105);
   // The distance haze and the entrance circle share one node, so no material is rebuilt afterwards.
   const away = positionWorld.xz.sub(reveal.center).length();
-  const hidden = smoothstep(reveal.radius.sub(0.35), reveal.radius, away);
-  const ring = smoothstep(reveal.radius.sub(0.55), reveal.radius.sub(0.35), away).mul(hidden.oneMinus());
+  // Multiplied by veil, so whatever the circle has not reached yet fades in with the sky.
+  const hidden = smoothstep(reveal.radius.sub(0.35), reveal.radius, away).mul(reveal.veil);
+  const ring = smoothstep(reveal.radius.sub(0.55), reveal.radius.sub(0.35), away)
+    .mul(smoothstep(reveal.radius.sub(0.35), reveal.radius, away).oneMinus()).mul(reveal.veil);
   const haze = rangeFogFactor(reference('near', 'float', scene.fog), reference('far', 'float', scene.fog));
   scene.fogNode = fog(mix(mix(reference('color', 'color', scene.fog), dark, hidden), vec3(0.23, 0.69, 0.62), ring),
     max(max(haze, hidden), ring));

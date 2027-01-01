@@ -7,6 +7,12 @@ export const GO_SECONDS = 1.8;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+/** How dark the uncovered part stays: full for the first half, then it fades out smoothly. */
+export function introVeil(progress: number): number {
+  const t = clamp(progress * 2 - 1);
+  return 1 - t * t * (3 - 2 * t);
+}
+
 /** open: seconds since the circle appeared; go: seconds since the visitor started. */
 export function introRadius(open: number, go: number): number {
   const small = OPEN_RADIUS * (1 - (1 - clamp(open / OPEN_SECONDS)) ** 3);

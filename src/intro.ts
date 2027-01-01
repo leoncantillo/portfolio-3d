@@ -1,5 +1,5 @@
 // The entrance: the village waits inside a small circle until the visitor starts.
-import { GO_SECONDS, introRadius } from './intro-data.ts';
+import { GO_SECONDS, introRadius, introVeil } from './intro-data.ts';
 import type { Reveal } from './environment.ts';
 
 const START_KEYS = ['Enter', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -36,7 +36,7 @@ export function createIntro(reveal: Reveal, at: { x: number; z: number }, skip: 
       const progress = Math.min(1, (go ?? 0) / GO_SECONDS);
       over = progress === 1;
       reveal.radius.value = over ? 10_000 : introRadius(open, go ?? 0);
-      reveal.veil.value = 1 - progress;
+      reveal.veil.value = introVeil(progress);
       return progress;
     },
   };

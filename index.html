@@ -100,6 +100,9 @@
     #boot-status { margin-top: 18px; font-size: 18px; }
     #boot-ring { --done: 0turn; width: 92px; height: 92px; border-radius: 50%; background: conic-gradient(#83d9ce var(--done), #f4efe226 0);
       mask: radial-gradient(circle, transparent 39px, #000 40px); box-shadow: 0 0 22px #83d9ce55; }
+    /* The code takes longest to arrive, before the ring can move: a pulse shows it is not stuck. */
+    @media (prefers-reduced-motion: no-preference) { #boot-ring { animation: pulse 1.6s ease-in-out infinite; } }
+    @keyframes pulse { 50% { opacity: .45; } }
     #boot-ring[hidden], #boot button[hidden] { display: none; }
     #boot a { margin-top: 14px; color: #f4efe2; font-weight: 600; }
     #boot.failed a, #boot button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font: 700 15px system-ui, sans-serif; cursor: pointer; }

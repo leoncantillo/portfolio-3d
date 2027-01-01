@@ -155,15 +155,27 @@ for radius, planet in ((0.32, 'stone'), (0.46, 'roof'), (0.6, 'leaf_light')):
     ring(F, 'metal', (0, 0, 0.9), radius, 0.012, sides=4, segments=28)
     ball(F, planet, (radius, 0, 0.9), 0.06, subdivisions=1)
 
-F = figure('sgpm-parking-management-system')  # Car park model: slab, painted bays, barrier arm, two cars.
-box(F, 'stone_dark', (0, 0, 0.05), (1.1, 0.9, 0.1))
-for i in range(5):
-    box(F, 'cream', (-0.4 + i * 0.2, 0, 0.11), (0.02, 0.6, 0.01), bevel=0)
-cylinder(F, 'metal', (0.6, -0.3, 0.45), 0.04, 0.8)
-box(F, 'roof', (0.3, -0.3, 0.84), (0.6, 0.04, 0.04))
-box(F, 'screen', (-0.35, -0.2, 0.25), (0.2, 0.12, 0.12))
-box(F, 'roof_dark', (0.15, 0.25, 0.22), (0.25, 0.14, 0.14))
-box(F, 'brass', (-0.1, 0.25, 0.22), (0.25, 0.14, 0.14))
+F = figure('sgpm-parking-management-system')  # Parking gate: booth, barrier arm, P sign, a car.
+box(F, 'stone_dark', (0, 0, 0.05), (1.3, 1.1, 0.1))
+# Booth where the guard checks the entry, with a window and a roof.
+box(F, 'wood', (-0.3, -0.3, 0.45), (0.5, 0.5, 0.7))
+box(F, 'roof_dark', (-0.3, -0.3, 0.9), (0.62, 0.62, 0.08))
+box(F, 'screen', (-0.3, -0.56, 0.5), (0.3, 0.02, 0.22), bevel=0)
+# Barrier arm across the entry, with the stripes that make it read as a gate.
+cylinder(F, 'bark', (0.25, -0.3, 0.45), 0.05, 0.9)
+box(F, 'wood_light', (0.25, -0.3, 0.9), (1.0, 0.07, 0.07), rot=(0, 0, 0.5))
+for i in range(3):
+    box(F, 'wood', (0.12 + i * 0.25, -0.3, 0.98), (0.12, 0.08, 0.08), rot=(0, 0, 0.5), bevel=0)
+# P sign on a post.
+box(F, 'bark', (-0.6, 0.35, 0.7), (0.06, 0.06, 0.9))
+box(F, 'brass', (-0.6, 0.35, 1.3), (0.4, 0.04, 0.4))
+box(F, 'bark', (-0.6, 0.35, 1.3), (0.2, 0.02, 0.26), bevel=0)
+# Car waiting at the gate.
+box(F, 'roof', (0.2, 0.35, 0.22), (0.7, 0.36, 0.2))
+box(F, 'wood_light', (0.15, 0.35, 0.4), (0.4, 0.3, 0.16))
+for x in (-0.1, 0.5):
+    for y in (0.2, 0.5):
+        cylinder(F, 'bark', (x, y, 0.1), 0.08, 0.06, rot=(math.pi / 2, 0, 0))
 
 F = figure('first-node-rest-api')  # Pulley machine: frame, a wheel, a rope and a bucket.
 box(F, 'bark', (-0.4, 0, 0.5), (0.1, 0.1, 1.0))

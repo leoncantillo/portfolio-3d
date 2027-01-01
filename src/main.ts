@@ -126,6 +126,11 @@ async function start() {
   const settings = createSettingsDialog(document.getElementById('settings') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); }, (hour) => { manualHour = hour; });
   let nearSettingsNow = false;
+  // The gear fountain hints where the settings are, once per visit to the plaza.
+  const fountain = PLAZA.find((item) => item.model === 'Fountain')!.at;
+  const hint = document.getElementById('hint')!;
+  let hinted = false;
+  let hintTimer = 0;
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
     if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
@@ -212,6 +217,14 @@ async function start() {
       prompt.textContent = t('prompt.about');
     }
 
+    if (!hinted && Math.hypot(next.x - fountain[0], next.z - fountain[1]) < 4) {
+      hinted = true;
+      hint.hidden = false;
+      hint.classList.remove('fade');
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => hint.classList.add('fade'), 5000);
+      window.setTimeout(() => { hint.hidden = true; }, 5900);
+    }
     // The PC at the plaza's kiosk.
     nearSettingsNow = near === null && stack === null && !nearTowerNow && !nearLakeNow && !settings.isOpen()
       && Math.hypot(next.x - KIOSK_SPOT[0], next.z - KIOSK_SPOT[1]) < 2.4;

@@ -29,6 +29,7 @@ const STRINGS = {
     'settings.timeAuto': 'Automática (hora actual)',
     'settings.timeManual': 'Manual',
     'settings.hour': 'Hora',
+    'hint.settings': 'La configuración está en el kiosco del PC',
   },
   en: {
     'help.keys': 'WASD or arrows: walk · Shift: run · Q/E or drag: turn camera · Wheel or +/-: zoom · M: map · Enter: view',
@@ -57,6 +58,7 @@ const STRINGS = {
     'settings.timeAuto': 'Automatic (current time)',
     'settings.timeManual': 'Manual',
     'settings.hour': 'Hour',
+    'hint.settings': 'The settings are at the PC kiosk',
   },
 } as const;
 

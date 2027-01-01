@@ -15,6 +15,9 @@ npx gltf-transform optimize "$tmp/plaza.glb" src/assets/plaza.glb \
 blender -b --factory-startup --python-exit-code 1 --python tools/build_workshop.py -- "$tmp/workshop.glb" >/dev/null
 npx gltf-transform optimize "$tmp/workshop.glb" src/assets/workshop.glb \
   --compress meshopt --simplify false --join false --flatten false --instance false --palette false
+blender -b --factory-startup --python-exit-code 1 --python tools/build_cave.py -- "$tmp/cave.glb" >/dev/null
+npx gltf-transform optimize "$tmp/cave.glb" src/assets/cave.glb \
+  --compress meshopt --simplify false --join false --flatten false --instance false --palette false
 blender -b --factory-startup --python-exit-code 1 --python tools/build_park.py -- "$tmp/park.glb" >/dev/null
 npx gltf-transform optimize "$tmp/park.glb" src/assets/park.glb \
   --compress meshopt --simplify false --join false --flatten false --instance false --palette false

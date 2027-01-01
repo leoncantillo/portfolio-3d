@@ -27,7 +27,7 @@ export const PLAZA: Prop[] = [
   // Three lanterns in the plaza; the rest line the paths out of it, about every 9 m.
   ...[[3.9, -3.4], [-2.4, 1.9], [8.2, -0.8],
     [1.9, 7], [-2.2, 9.5], [16.75, 17.1],
-    [-15.2, -8.8], [-20.1, -17.4], [10.7, -0.2], [20.8, 2.7], [-0.3, -18.1], [5.1, -27]]
+    [-15.2, -8.8], [-18.6, -19.7], [10.7, -0.2], [20.8, 2.7], [-0.3, -18.1], [5.1, -27]]
     .map(([x, z]) => prop('Lantern', x, z, { solid: LANTERN })),
   // Two more light the calisthenics park, one on each long side, with the arm over the pad.
   prop('Lantern', -28.4, 24.3, { turn: -Math.PI / 2, solid: LANTERN }),

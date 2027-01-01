@@ -1,4 +1,5 @@
 // Skill groups from the portfolio API: parsing only, no data imports, so Node can test it.
+import { MONITOR_SPOTS } from './cave-data.ts';
 export const SKILLS_URL = 'https://portfolio-api-e7k1.onrender.com/api/skills';
 
 export interface SkillGroup { title: string; modifier: string; skills: { label: string }[] }
@@ -19,11 +20,11 @@ export function parseSkills(body: unknown): SkillGroup[] {
     .filter((group) => group.skills.length > 0);
 }
 
-/** Where the three stacks stand, in front of the cave mouth. */
-export const CAVE_STACKS = [[-19.5, -19.5], [-19.5, -22.5], [-22.5, -17.5]] as const;
-const REACH = 2.4;
+/** Where to stand for each group: in front of the cave's monitors. */
+export const CAVE_STACKS = MONITOR_SPOTS;
+const REACH = 1.5;
 
-/** Nearest stack within reach of (x, z), or null. */
+/** Nearest monitor within reach of (x, z), or null. */
 export function nearStack(x: number, z: number): number | null {
   let best: number | null = null;
   let bestDistance = REACH;

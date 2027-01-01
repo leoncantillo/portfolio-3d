@@ -14,7 +14,9 @@ import { createStands } from './stands.ts';
 import { loadWorkshop } from './workshop.ts';
 import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
-import { createCave, createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
+import { createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
+import { loadCave } from './cave.ts';
+import { CAVE_TURN, insideCave } from './cave-data.ts';
 import { createContactDialog, createTowerBoard } from './tower.ts';
 import { nearTower } from './tower-data.ts';
 import { createLakeBoard, createLakeDialog } from './lake.ts';
@@ -33,8 +35,8 @@ const zoneLabel = document.getElementById('zone')!;
 const saved = readSettings();
 setLanguage(saved.language);
 translatePage();
-// Physics, renderer, workshop, park, plaza and León.
-const boot = createBoot(6);
+// Physics, renderer, workshop, park, cave, plaza and León.
+const boot = createBoot(7);
 document.getElementById('boot-retry')!.addEventListener('click', () => location.reload());
 let manualHour: number | null = saved.hour;
 // ?hour=18.5 shows any time of day; otherwise the visitor's own clock.
@@ -66,6 +68,8 @@ async function start() {
   stands.useFigures(await loadWorkshop(scene, physics, RAPIER));
   boot.step();
   await loadPark(scene, physics, RAPIER);
+  boot.step();
+  const cave = await loadCave(scene, physics, RAPIER);
   boot.step();
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   boot.step();
@@ -124,7 +128,6 @@ async function start() {
     projectsNow = live;
     stands.show(live);
   });
-  const cave = createCave(scene, height, physics, RAPIER);
   const skillsDialog = createSkillsDialog(document.getElementById('skills') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let skillsNow = snapshotSkills();
@@ -220,10 +223,18 @@ async function start() {
       leon.update(delta, 'idle');
       environment.update(delta, { x, y, z }, hourNow());
       updatePlaza(delta);
+      cave.update(delta, false);
       draw();
       return;
     }
     yaw += (pressed('KeyQ') - pressed('KeyE')) * 1.8 * delta;
+    // Inside the cave the camera stays near its axis: the side walls would hide León.
+    const feet = collider.translation();
+    const indoors = insideCave(feet.x, feet.z);
+    if (indoors) {
+      const off = Math.atan2(Math.sin(yaw - CAVE_TURN), Math.cos(yaw - CAVE_TURN));
+      yaw -= (off - THREE.MathUtils.clamp(off, -0.4, 0.4)) * (1 - Math.exp(-4 * delta));
+    }
 
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
@@ -313,6 +324,7 @@ async function start() {
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());
     updatePlaza(delta);
+    cave.update(delta, indoors);
     draw();
   });
 }

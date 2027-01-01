@@ -67,18 +67,18 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
   });
   const model = (name: string) => library.getObjectByName(name);
 
-  for (const { model: name, at: [x, z], turn = 0, scale = 1, solid } of PLAZA) {
+  for (const { model: name, at: [x, z], turn, scale = 1, solid } of PLAZA) {
     const y = height(x, z);
     for (const part of [model(name), model(`${name}Crown`)]) {
       if (!part) continue;
       const copy = part.clone();
       copy.position.set(x, y, z);
-      // The lantern arm and the other props face the middle of the plaza.
-      if (name === 'Lantern') {
+      // Unless told otherwise, a lantern holds its arm over the nearest path.
+      if (name === 'Lantern' && turn === undefined) {
         const [px, pz] = nearestPathPoint(x, z);
         copy.rotation.y = Math.atan2(-(pz - z), px - x);
       } else {
-        copy.rotation.y = turn;
+        copy.rotation.y = turn ?? 0;
       }
       copy.scale.setScalar(scale);
       scene.add(copy);

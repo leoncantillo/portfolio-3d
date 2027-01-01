@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BARS, PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, nearPark } from '../src/park-data.ts';
+import { PLAZA } from '../src/layout.ts';
 import { isBlocked, distanceToLine, height, PATHS, LAKE, RIVER } from '../src/world.ts';
 
 test('the park stands on dry open ground, away from the river, the lake and the paths', () => {
@@ -32,5 +33,14 @@ test('hand-planted trees stay outside the park and off the paths', () => {
     assert.ok(!nearPark(x, z, 1.5), `tree inside the park at ${x}, ${z}`);
     assert.ok(!isBlocked(x, z), `tree on a blocked spot at ${x}, ${z}`);
     for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > 3, `tree on a path at ${x}, ${z}`);
+  }
+});
+
+test('lanterns light both sides of the park from outside the pad', () => {
+  const near = PLAZA.filter(({ model, at: [x, z] }) => model === 'Lantern' && nearPark(x, z, 1));
+  assert.equal(near.length, 2);
+  for (const { at: [x, z] } of near) {
+    assert.ok(!nearPark(x, z, 0.2) && !isBlocked(x, z));
+    for (const [dx, dz] of PARK_TREES) assert.ok(Math.hypot(PARK_AT[0] + dx - x, PARK_AT[1] + dz - z) > 2, 'tree over a lantern');
   }
 });

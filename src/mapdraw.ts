@@ -1,4 +1,5 @@
 // The map drawn from the world data. Used by the map board and the on-screen map.
+import { PARK_AT, PARK_HALF } from './park-data.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
 import { BRIDGE, FOOTBRIDGE, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, type Point } from './world.ts';
 
@@ -33,6 +34,10 @@ export function drawBase() {
     context.fillStyle = '#7a5536';
     context.fillRect(...toMap(x - w, z - d), w * 2 * scale, d * 2 * scale);
   }
+
+  // The park shows as its dark rubber floor, with no name: finding out what it is stays a surprise.
+  context.fillStyle = '#2f3336';
+  context.fillRect(...toMap(PARK_AT[0] - PARK_HALF.x, PARK_AT[1] - PARK_HALF.z), PARK_HALF.x * 2 * scale, PARK_HALF.z * 2 * scale);
 
   for (const { at } of ZONES) disc(at, 3.2, '#f4efe2');
   return canvas;

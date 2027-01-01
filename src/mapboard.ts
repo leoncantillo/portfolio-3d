@@ -42,8 +42,9 @@ function drawMap(here: Point) {
   context.lineWidth = 9;
   context.fill();
   context.stroke();
-  label(t('map.here1').toUpperCase(), x, y + 34, 60, '#ffd9cf');
-  label(t('map.here2').toUpperCase(), x, y + 92, 60, '#ffd9cf');
+  // Above the pin: below it, the text would hide the park.
+  label(t('map.here1').toUpperCase(), x, y - 178, 60, '#ffd9cf');
+  label(t('map.here2').toUpperCase(), x, y - 120, 60, '#ffd9cf');
 
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;

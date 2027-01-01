@@ -27,3 +27,17 @@ export const PARK_TREES: Point[] = [[-6.5, -3.0], [-1.5, 4.5], [6.0, -4.5], [6.5
 export function nearPark(x: number, z: number, margin = 0): boolean {
   return Math.abs(x - PARK_AT[0]) < PARK_HALF.x + margin && Math.abs(z - PARK_AT[1]) < PARK_HALF.z + margin;
 }
+
+/**
+ * Solid bars, as [x1, z1, x2, z2, height] in metres from the centre. The cage sides and back and the
+ * parallel bars block the way; the open front of the cage does not. The top frame sits above head height.
+ */
+export const BARS: [number, number, number, number, number][] = [
+  ...[0.9, 1.6, 2.4].flatMap((h): [number, number, number, number, number][] => [
+    [-3.1, -1.2, -3.1, 1.2, h],
+    [-0.5, -1.2, -0.5, 1.2, h],
+    [-3.1, 1.2, -0.5, 1.2, h],
+  ]),
+  [0.9, -1.0, 0.9, 1.0, 1.2],
+  [1.9, -1.0, 1.9, 1.0, 1.2],
+];

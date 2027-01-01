@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, RING_SPOTS, nearPark } from '../src/park-data.ts';
+import { BARS, PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, RING_SPOTS, nearPark } from '../src/park-data.ts';
 import { isBlocked, distanceToLine, PATHS, LAKE, RIVER } from '../src/world.ts';
 
 test('the park stands on dry open ground, away from the river, the lake and the paths', () => {
@@ -26,5 +26,13 @@ test('hand-planted trees stay outside the park and off the paths', () => {
     assert.ok(!nearPark(x, z, 1.5), `tree inside the park at ${x}, ${z}`);
     assert.ok(!isBlocked(x, z), `tree on a blocked spot at ${x}, ${z}`);
     for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > 3, `tree on a path at ${x}, ${z}`);
+  }
+});
+
+test('bars stay inside the footprint', () => {
+  for (const [x1, z1, x2, z2] of BARS) {
+    for (const [x, z] of [[x1, z1], [x2, z2]]) {
+      assert.ok(Math.abs(x) <= PARK_HALF.x && Math.abs(z) <= PARK_HALF.z);
+    }
   }
 });

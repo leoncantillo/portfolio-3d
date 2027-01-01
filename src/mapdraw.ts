@@ -1,7 +1,8 @@
 // The map drawn from the world data. Used by the map board and the on-screen map.
 import { PARK_AT, PARK_HALF } from './park-data.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
-import { BRIDGE, FOOTBRIDGE, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, type Point } from './world.ts';
+import { STREAM, mountain } from './mountain.ts';
+import { DECKS, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, type Point, shore } from './world.ts';
 
 /** Terrain, water, paths and zone dots; no text. */
 export function drawBase() {
@@ -27,10 +28,24 @@ export function drawBase() {
     context.fillStyle = color;
     context.fill();
   };
+  // Relief, shaded by height, and the sea to the south.
+  const step = 8;
+  const { center } = MAP_VIEW;
+  for (let py = 0; py < size; py += step) {
+    for (let px = 0; px < size; px += step) {
+      const x = center[0] + ((px + step / 2) / size - 0.5) * span;
+      const z = center[1] + ((py + step / 2) / size - 0.5) * span;
+      const tall = mountain(x, z);
+      if (z > shore(x)) context.fillStyle = '#4f9bb0';
+      else if (tall > 1) context.fillStyle = tall > 14 ? '#5c462f' : tall > 7 ? '#7b6140' : '#8f8350';
+      else continue;
+      context.fillRect(px, py, step, step);
+    }
+  }
+  line(STREAM, '#4f9bb0', 1.8);
   line(RIVER, '#4f9bb0', RIVER_HALF_WIDTH * 2);
-  disc(LAKE.at, LAKE.radius, '#4f9bb0');
   for (const path of PATHS) line(path, '#c99f74', 2.4);
-  for (const { at: [x, z], halfX: w, halfZ: d } of [BRIDGE, FOOTBRIDGE]) {
+  for (const { at: [x, z], halfX: w, halfZ: d } of DECKS) {
     context.fillStyle = '#7a5536';
     context.fillRect(...toMap(x - w, z - d), w * 2 * scale, d * 2 * scale);
   }

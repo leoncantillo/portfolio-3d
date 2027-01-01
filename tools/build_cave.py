@@ -1,12 +1,14 @@
 # blender -b --factory-startup --python-exit-code 1 --python tools/build_cave.py -- out.glb
-# The cave: a mound of angular rocks with a walkable developer den inside. Same conventions
-# as build_plaza.py: one object per material under a named root, materials carry only a name.
+# The cave: a mine portal cut into the foot of the mountain. The mountain itself is the game's
+# terrain (src/mountain.ts); this is only the earth bank that faces the visitor, its timber,
+# its lettering and the things around it. Same conventions as build_plaza.py: one object per
+# material under a named root, materials carry only a name.
 #
 # Everything here is authored in game coordinates (x right, y up, z towards the visitor),
 # origin on the ground at the centre of the mouth, and turned to Blender axes on export.
 # The game's collision boxes depend on these numbers; the checks at the end guard them.
-#   Cave       static geometry below CUT
-#   CaveRoof   everything above CUT plus the hanging lamp; hidden while León is inside
+#   Cave       everything that stays still
+#   CaveDoorLeft, CaveDoorRight  the two leaves, closed, each around its own hinge
 #   CaveFan    the rotor, around its own hub, axle along z
 #   CaveRobot  the robot, around its own origin on the ground
 import math
@@ -23,11 +25,11 @@ rng = random.Random(23)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = {}
 
-CUT = 3.2
-C, R, FAN, ROBOT = 'Cave', 'CaveRoof', 'CaveFan', 'CaveRobot'
+C, FAN, ROBOT, LEFT, RIGHT = 'Cave', 'CaveFan', 'CaveRobot', 'CaveDoorLeft', 'CaveDoorRight'
 FAN_AT = Vector((3.5, 2.2, 0.56))
 ROBOT_AT = Vector((2.9, 0, 1.3))
-ORIGINS = {C: Vector(), R: Vector(), FAN: FAN_AT, ROBOT: ROBOT_AT}
+ORIGINS = {C: Vector(), FAN: FAN_AT, ROBOT: ROBOT_AT,
+           LEFT: Vector((-2, 0, 0.06)), RIGHT: Vector((2, 0, 0.06))}
 
 # Preview colours, close to the game's; distinct, or the optimiser would merge materials.
 COLORS = {
@@ -36,7 +38,7 @@ COLORS = {
     'moss': 0x78945b, 'leaf': 0x4f7544, 'leaf_dark': 0x344f38, 'leaf_light': 0x8aa857, 'rubber': 0x2b2f33,
     'flower': 0xf2b65a, 'screen': 0x223250, 'brass': 0xd9a441, 'shroom': 0xe7b0cf, 'cable': 0x2f4a44,
     'glow': 0x9af0e2, 'warm': 0xffc877, 'brick': 0xb5452f, 'coal': 0x2f3033, 'chalk': 0xe6e2d8,
-    'soil': 0x9b7a55, 'rockwall': 0x77716a,
+    'soil': 0x9b7a55, 'rockwall': 0x77716a, 'earth': 0x4a3526, 'mud': 0x7a5a3a,
 }
 
 
@@ -130,38 +132,20 @@ def hull(root, mat, points):
     result = bmesh.ops.convex_hull(tmp, input=tmp.verts[:])
     spare = {g for g in result['geom_interior'] + result['geom_unused'] if isinstance(g, bmesh.types.BMVert)}
     bmesh.ops.delete(tmp, geom=list(spare), context='VERTS')
-    edges = [(e.verts[0].co.copy(), e.verts[1].co.copy()) for e in tmp.edges]
-    if root:
-        merge(root, mat, tmp)
-    else:
-        tmp.free()
-    return edges
+    merge(root, mat, tmp)
 
 
-def rock(mat, at, size, x=(-99, 99), z=(-7, 99), top=99, bottom=-0.1, points=20, root=None):
-    """An angular boulder, clamped so it stays out of the room, and shared between the cave
-    and its roof when it crosses the cut. Both halves are closed."""
-    cloud = []
-    turn = rng.uniform(0, math.tau)
+def rock(mat, at, size, turn=0.0, points=18):
+    """An angular stone."""
+    at, cloud = Vector(at), []
     for i in range(points):
         h = 1 - 2 * (i + 0.5) / points
         r = math.sqrt(1 - h * h)
         d = Vector((math.cos(i * 2.39996 + turn) * r, h, math.sin(i * 2.39996 + turn) * r))
         d /= (abs(d.x) ** 3.5 + abs(d.y) ** 3.5 + abs(d.z) ** 3.5) ** (1 / 3.5)  # blocky, not round
         d *= rng.uniform(0.82, 1.06)
-        cloud.append(Vector((min(max(at[0] + d.x * size[0], x[0]), x[1]),
-                             min(max(at[1] + d.y * size[1], bottom), top),
-                             min(max(at[2] + d.z * size[2], z[0]), z[1]))))
-    edges = hull(None, mat, cloud)
-    cut = [a.lerp(b, (CUT - a.y) / (b.y - a.y)) for a, b in edges if (a.y - CUT) * (b.y - CUT) < 0]
-    ends = [p for e in edges for p in e]
-    below, above = [p for p in ends if p.y <= CUT], [p for p in ends if p.y >= CUT]
-    # Each material is capped at its own height, so the tops do not flicker when the roof hides.
-    drop = {'stone': 0, 'stone_dark': 0.003, 'rockwall': 0.006}[mat]
-    if len(below) > 3:
-        hull(root or C, mat, below + [p - Vector((0, drop, 0)) for p in cut])
-    if len(above) > 3:
-        hull(root or R, mat, above + cut)
+        cloud.append(at + Vector((d.x * size[0], d.y * size[1], d.z * size[2])))
+    hull(C, mat, cloud)
 
 
 def relief(root, mat, origin, u, v, normal, steps, depth, rough, edge=0.0):
@@ -231,105 +215,138 @@ def sprig(root, at, normal, size, count=7, lift=0.55):
         leaf(root, mat, at, direction, normal, size * rng.uniform(0.75, 1.15), size * 0.72)
 
 
-# --- The mound ---------------------------------------------------------------------------
-# Plain cores behind the boulders, so no gap between them shows the sky.
-for s in (-1, 1):
-    a, b = sorted((s * 3.3, s * 4.6))
-    span(C, 'stone_dark', (a, 0, -4.9), (b, CUT - 0.009, -0.3))
-    a, b = sorted((s * 2.08, s * 5.0))
-    span(C, 'stone_dark', (a, 0, -0.58), (b, CUT - 0.009, 0.2))
-    a, b = sorted((s * 3.0, s * 4.4))
-    span(R, 'stone_dark', (a, CUT, -4.6), (b, 4.1, 0.1))
-span(C, 'stone_dark', (-3.4, 0, -5.6), (3.4, CUT - 0.009, -4.8))
-span(R, 'stone_dark', (-3.1, 3.55, -5.3), (3.1, 5.3, 0.1))
-span(R, 'stone_dark', (-3.1, CUT, -5.3), (3.1, 3.6, -4.55))
-span(R, 'stone_dark', (-2.9, 5.2, -3.4), (2.9, 5.95, -0.1))
-
-# Room lining: faceted, and only ever dipping away from the room.
-relief(C, 'rockwall', (-3, 0, 0), (0, 0, -4.5), (0, CUT - 0.006, 0), (1, 0, 0), (7, 5), 0.4, 0.22)
-relief(C, 'rockwall', (3, 0, 0), (0, 0, -4.5), (0, CUT - 0.006, 0), (-1, 0, 0), (7, 5), 0.4, 0.22)
-relief(C, 'rockwall', (-3.38, 0, -4.5), (6.76, 0, 0), (0, CUT - 0.006, 0), (0, 0, 1), (9, 5), 0.4, 0.22)
-relief(R, 'rockwall', (-3.1, CUT, -4.6), (6.2, 0, 0), (0, 0, 4.75), (0, -1, 0), (8, 6), 0.4, 0.25)
-
-# Front, either side of the mouth. Left stays behind the notice, right behind the fan.
-LEFT, RIGHT, FRONT = (-5.7, -2.34), (2.34, 5.7), (-0.58, 0.42)
-rock('stone', (-3.1, 0.75, 0), (0.95, 0.95, 0.5), LEFT, FRONT)
-rock('rockwall', (-3.0, 2.3, 0), (0.85, 0.95, 0.5), LEFT, (-0.58, 0.4))
-rock('stone', (-4.4, 1.9, 0), (0.95, 1.05, 0.5), LEFT, FRONT)
-rock('stone', (-5.0, 0.7, -0.1), (0.75, 0.95, 0.75), LEFT, (-0.58, 0.55))
-rock('stone', (-4.2, 3.2, -0.2), (1.1, 0.75, 0.8), LEFT, (-0.58, 0.5))
-rock('stone_dark', (3.0, 0.8, 0), (0.85, 0.95, 0.5), RIGHT, FRONT)
-rock('stone', (3.3, 2.3, 0), (1.15, 1.0, 0.5), RIGHT, (-0.58, 0.36))
-rock('stone', (4.5, 0.9, 0), (1.05, 1.05, 0.65), RIGHT, (-0.58, 0.55))
-rock('rockwall', (4.8, 2.3, -0.1), (0.85, 0.95, 0.7), RIGHT, (-0.58, 0.5))
-rock('stone', (4.3, 3.35, -0.2), (1.1, 0.75, 0.8), RIGHT, (-0.58, 0.5))
-# Sides and back.
-for s in (-1, 1):
-    wall = (-5.9, -3.35) if s < 0 else (3.35, 5.9)
-    rock('stone', (s * 4.75, 1.1, -1.7), (1.1, 1.4, 1.2), wall)
-    rock('stone_dark', (s * 4.6, 2.8, -1.5), (1.0, 1.1, 1.2), wall)
-    rock('stone_dark', (s * 4.8, 1.0, -3.7), (1.05, 1.3, 1.2), wall)
-    rock('stone', (s * 4.5, 2.8, -3.6), (1.05, 1.2, 1.3), wall)
-    rock('rockwall', (s * 4.1, 3.5, -4.9), (1.1, 1.1, 1.1), wall, z=(-7, -0.6))
-    rock('stone', (s * 4.2, 1.2, -5.5), (1.2, 1.5, 1.1), z=(-7, -4.85))
-    rock('stone', (s * 1.5, 1.1, -5.9), (1.6, 1.4, 0.9), z=(-7, -4.95))
-    rock('stone_dark', (s * 2.3, 3.0, -5.7), (1.7, 1.2, 0.9), z=(-7, -4.95))
-rock('stone', (0, 3.0, -5.8), (1.3, 1.1, 0.8), z=(-7, -4.95))
-
-# The face above the mouth: broad boulders cut to almost the same plane, so the letters read
-# but the wall is still rock. The plate behind them fills the joints.
-HIGH = {'bottom': CUT, 'root': R}
-plate = [(-3.3, 3.9), (-2.7, 3.3), (2.7, 3.3), (3.4, 3.9), (3.35, 5.5), (2.9, 6.1), (-2.6, 6.1), (-3.2, 5.5)]
-hull(R, 'rockwall', [(x, y, 0.36) for x, y in plate] + [(x * 1.05, y, -0.3) for x, y in plate])
-for x, y, sx, sy, face in ((-2.3, 4.0, 1.5, 0.85, 0.44), (0.3, 4.1, 1.75, 0.95, 0.47), (2.5, 4.1, 1.35, 0.95, 0.43),
-                           (-2.2, 5.3, 1.5, 0.95, 0.46), (0.2, 5.45, 1.5, 0.9, 0.43), (2.3, 5.4, 1.45, 0.95, 0.47)):
-    rock('rockwall', (x, y, 0.0), (sx, sy, 0.75), z=(-0.4, face), points=26, **HIGH)
-rock('stone', (-4.15, 4.5, -0.35), (1.1, 1.0, 1.15), (-5.5, -3.05), **HIGH)
-rock('stone', (4.2, 4.5, -0.35), (1.1, 1.0, 1.15), (3.1, 5.5), **HIGH)
-rock('stone', (-3.15, 3.55, -0.1), (0.75, 0.42, 0.72), z=(-0.5, 0.6), **HIGH)
-rock('stone', (3.2, 3.55, -0.1), (0.75, 0.42, 0.72), z=(-0.5, 0.6), **HIGH)
-rock('rockwall', (-3.75, 5.6, -0.6), (0.95, 0.75, 1.1), (-5, -3.0), **HIGH)
-rock('stone_dark', (3.85, 5.5, -0.75), (0.95, 0.75, 1.2), (3.05, 5), **HIGH)
-# The crown overhangs the lettering a little.
-CROWN = {'bottom': 5.98, 'root': R}
-rock('stone', (-2.3, 6.25, -0.45), (1.15, 0.62, 1.15), **CROWN)
-rock('stone', (-0.7, 6.55, -1.3), (1.4, 0.85, 1.3), **CROWN)
-rock('rockwall', (0.35, 6.2, -0.3), (0.72, 0.5, 0.9), **CROWN)
-rock('stone', (1.9, 6.35, -0.7), (1.25, 0.72, 1.25), **CROWN)
-for x, y, z, sx, sy, sz, mat in (
-        (-4.0, 4.3, -2.9, 1.3, 1.2, 1.5, 'stone'), (4.0, 4.3, -2.9, 1.3, 1.2, 1.5, 'stone_dark'),
-        (-2.5, 4.9, -4.3, 1.6, 1.3, 1.5, 'stone_dark'), (2.5, 4.9, -4.3, 1.6, 1.3, 1.5, 'stone'),
-        (0, 5.2, -4.4, 1.5, 1.3, 1.4, 'stone'), (-2.2, 5.8, -3.0, 1.4, 0.8, 1.2, 'stone'),
-        (1.6, 5.9, -3.0, 1.6, 0.8, 1.2, 'stone_dark')):
-    rock(mat, (x, y, z), (sx, sy, sz), **HIGH)
-# Loose rocks at the foot of the mound.
-for x, z, r in ((-5.2, 1.0, 0.42), (-4.75, 1.45, 0.22), (-2.95, 0.85, 0.2), (5.2, 0.95, 0.45), (5.0, 2.1, 0.26)):
-    rock('stone', (x, r * 0.35, z), (r * 1.15, r * 0.9, r), points=14)
+# --- The earth bank ----------------------------------------------------------------------
+def step(a, b, v):
+    t = max(0.0, min(1.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
 
 
-def surface_tree(roots, mats=('stone', 'stone_dark', 'rockwall')):
-    verts, faces = [], []
-    for (root, mat), bm in parts.items():
-        if root in roots and mat in mats:
-            bm.verts.index_update()
-            base = len(verts)
-            verts += [v.co.copy() + ORIGINS[root] for v in bm.verts]
-            faces += [[base + v.index for v in f.verts] for f in bm.faces]
-    return BVHTree.FromPolygons(verts, faces)
+def mix(a, b, t):
+    return a + (b - a) * t
 
 
-rocks = surface_tree((C, R))
+def slope(x, z):
+    """Height of the game's mountain here: massif() of src/mountain.ts, in local coordinates."""
+    turn = math.atan2(25, 20)
+    wx = -25 + x * math.cos(turn) + z * math.sin(turn)
+    wz = -20 - x * math.sin(turn) + z * math.cos(turn)
+    distance = math.hypot(wx + 35.2, wz + 28.1)
+    if distance >= 22:
+        return 0.0
+    near = mix(step(2.3, 4, -z), step(-6, 3, -z), step(5.5, 10, abs(x)))
+    tall = 20 * (1 - step(2, 22, distance)) * near
+    terrace = tall / 3.2
+    tall = mix(tall, 3.2 * (math.floor(terrace) + step(0.3, 1, terrace % 1)), 0.55)
+    lumps = math.sin(wx * 0.9 + math.sin(wz * 0.7) * 2) * 0.55 + math.sin(wz * 1.3 - wx * 0.4) * 0.35
+    return max(0.0, tall + lumps * step(0.5, 4, tall))
+
+
+def face_of_slope(x, y):
+    """Just inside the mountain at this height, coming from the front."""
+    z = 3.0
+    while z > -14 and slope(x, z) < max(y, 0) + 0.7:
+        z -= 0.05
+    return z
+
+
+def wobble(a, b):
+    """Smooth noise around zero, about one unit tall."""
+    return (math.sin(a * 1.1 + math.sin(b * 0.9) * 1.3) + math.sin(b * 1.7 - a * 0.6 + 2)) / 2
+
+
+def brow(x):
+    """Height where the cut ends and the slope begins: level over the letters, uneven beside them."""
+    return 6.25 + 0.12 * math.sin(x * 1.9) - 0.62 * max(0, -x - 3.3) - 0.38 * max(0, x - 3.9)
+
+
+def merging(x, y):
+    """0 on the cut face, 1 where it has sunk back into the mountain."""
+    side = (x - 4.7) / 4.4 if x > 0 else (-x - 4.5) / 4.2
+    top = (y - brow(x)) / (3.6 + 0.5 * math.sin(x * 0.9 + 1))
+    if max(side, top) <= 0:
+        return 0.0
+    return step(0, 1, math.hypot(max(side, 0), max(top, 0)) + 0.2 * wobble(x * 1.3, y * 1.2) * step(0, 0.3, max(side, top)))
+
+
+def bank(x, y):
+    """Depth of the earth face."""
+    written = step(3.9, 3.2, abs(x)) * step(3.1, 3.5, y) * step(6.5, 6.1, y)
+    notice = step(4.9, 4.4, -x) * step(2.3, 2.9, -x) * step(3.4, 3.1, y)
+    fan = step(4.6, 4.2, x) * step(2.3, 2.6, x) * step(1.1, 1.5, y) * step(3.3, 3.0, y)
+    # Harder layers stand out; softer ones are washed back. The foot spreads into a talus.
+    ledge = 0.16 * math.sin(y * 3.3 + 0.35 * math.sin(x * 0.8))
+    rough = 0.2 + ledge + 0.28 * wobble(x * 1.5, y * 1.1) + 0.45 * step(0.9, -0.2, y) * step(2.6, 4.4, abs(x))
+    z = mix(rough, 0.4, written)
+    z = mix(z, 0.27, max(notice, fan) * 0.85)
+    return mix(z, face_of_slope(x, y) - 0.2, merging(x, y))
+
+
+def layer(x, y, up, sunk):
+    """Colour of a patch: turf where it is flat enough, otherwise strata of earth."""
+    if y > 1 and up > 0.58 + 0.2 * wobble(x * 1.7 + 1, y * 1.3) + rng.uniform(-0.05, 0.05):
+        return 'moss'
+    calm = step(3.3, 4.3, abs(x))  # the bands stay level behind the letters
+    level = y + calm * (0.3 * math.sin(x * 0.9) + 0.07 * x)
+    if level > 6.15 or sunk > 0.45:
+        return 'earth' if up < 0.38 else 'mud'
+    for top, mat in ((0.7, 'earth'), (1.65, 'mud'), (2.15, 'soil'), (3.3, 'mud'), (4.87, 'earth'), (6.15, 'soil')):
+        if level < top:
+            break
+    return {'mud': 'earth', 'earth': 'mud', 'soil': 'mud'}[mat] if calm and rng.random() < 0.16 else mat
+
+
+# One faceted sheet with a hole for the mouth. It is the only open surface: its edges are
+# buried in the mountain, and only its front can be seen.
+HALF = (0, 0.7, 1.4, 2.38, 2.75, 3.1, 3.6, 4.15, 4.7, 5.25, 5.8, 6.4, 7.0, 7.6, 8.2, 8.9, 9.7)
+COLUMNS = [-x for x in HALF[:0:-1]] + list(HALF)
+ROWS = (-0.5, 0.0, 0.5, 1.05, 1.6, 2.15, 2.7, 3.27, 3.75, 4.3, 4.87, 5.45, 6.1, 6.6, 7.15, 7.75, 8.4, 9.1, 9.9, 10.8)
+sheet = {}
+grid = []
+for j, y in enumerate(ROWS):
+    grid.append([])
+    for x in COLUMNS:
+        fixed = abs(x) < 3.3 and (y < 3.3 or 4.8 < y < 6.2) or y < 0.1
+        px = x + (0 if fixed else rng.uniform(-0.16, 0.16))
+        py = y + (0 if fixed else rng.uniform(-0.15, 0.15))
+        grid[-1].append(Vector((px, py, bank(px, py))))
+for j in range(len(ROWS) - 1):
+    for i in range(len(COLUMNS) - 1):
+        if abs(COLUMNS[i] + COLUMNS[i + 1]) < 4.7 and ROWS[j + 1] < 3.3:
+            continue
+        a, b, c, d = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+        for corners in ((a, b, c), (a, c, d)) if (i + j) % 2 else ((a, b, d), (b, c, d)):
+            normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+            middle = sum(corners, Vector()) / 3
+            sheet.setdefault(layer(middle.x, middle.y, normal.y, merging(middle.x, middle.y)), []).append([p.copy() for p in corners])
+# The mountain must cover every outer edge of the sheet.
+for j, row in enumerate(grid):
+    for i, p in enumerate(row):
+        if j == len(grid) - 1 or (i in (0, len(row) - 1) and p.y > 0):
+            assert slope(p.x, p.z) > p.y + 0.3, ('edge in the open', p[:], slope(p.x, p.z))
+skin = BVHTree.FromPolygons([p for faces in sheet.values() for f in faces for p in f],
+                            [(k, k + 1, k + 2) for k in range(0, 3 * sum(map(len, sheet.values())), 3)])
 
 
 def front(x, y):
-    """Point and normal of the rock face seen from the front."""
-    hit, normal, _, _ = rocks.ray_cast(Vector((x, y, 6)), Vector((0, 0, -1)))
+    """Point and normal of the bank seen from the front."""
+    hit, normal, _, _ = skin.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))
     return hit, normal
 
 
 def summit(x, z):
-    return rocks.ray_cast(Vector((x, 12, z)), Vector((0, -1, 0)))[0]
+    return skin.ray_cast(Vector((x, 14, z)), Vector((0, -1, 0)))[0]
 
+
+# A few stones caught in the earth, and some that have rolled to its foot.
+for x, y, w, mat in ((-5.3, 1.0, 0.5, 'rockwall'), (-4.75, 3.9, 0.36, 'rockwall'), (-6.3, 2.9, 0.5, 'stone_dark'), (-3.75, 5.9, 0.3, 'mud'),
+                     (5.2, 1.1, 0.52, 'rockwall'), (6.3, 2.2, 0.55, 'mud'), (5.15, 4.6, 0.42, 'rockwall'), (5.9, 5.6, 0.36, 'stone_dark'),
+                     (-5.7, 5.3, 0.4, 'mud'), (1.2, 6.75, 0.34, 'rockwall'), (-2.2, 7.1, 0.42, 'stone_dark'), (3.3, 3.75, 0.24, 'rockwall'),
+                     (4.3, 7.6, 0.4, 'rockwall'), (-4.9, 2.0, 0.24, 'mud')):
+    hit, normal = front(x, y)
+    rock(mat, hit - normal * w * 0.3, (w, w * 0.62, w * 0.6), rng.uniform(0, 6))
+for x, z, w, mat in ((-5.5, 0.95, 0.36, 'rockwall'), (-5.0, 1.35, 0.18, 'mud'), (-2.95, 0.85, 0.17, 'rockwall'), (5.45, 0.95, 0.38, 'rockwall'),
+                     (5.35, 1.7, 0.2, 'mud'), (-6.5, 0.9, 0.45, 'mud'), (6.7, 1.1, 0.4, 'stone_dark')):
+    rock(mat, (x, w * 0.3, z), (w * 1.1, w * 0.75, w), rng.uniform(0, 6), 14)
 
 # --- Lettering ---------------------------------------------------------------------------
 # Every letter is one unit tall and made of separate stones: outlines given directly, or
@@ -427,7 +444,7 @@ def carved(mat, outline, x, y, scale, proud=0.2):
     top = tmp.verts.new((middle.x, middle.y, 0.42 + proud + rng.uniform(0.0, 0.02)))
     for i in range(n):
         tmp.faces.new((rings[-1][i], rings[-1][(i + 1) % n], top))
-    merge(R, mat, tmp)
+    merge(C, mat, tmp)
 
 
 def word(text, mat, x, y, scale, gap=0.08, heart=False):
@@ -456,134 +473,69 @@ for length in (0.16, 0.12, 0.36, 0.26, 0.5, 0.14, 0.3, 0.16):  # red dashes unde
     carved('brick', [(0, 0), (length, 0.02), (length - 0.03, 0.1), (0.04, 0.085)], x, y, 1, proud=0.12)
     x += length + 0.045
 
-# --- Mouth: miner's frame and open door ----------------------------------------------------
+# --- Mouth: miner's frame and the door ------------------------------------------------------
+# The front posts stand clear of the leaves, which swing out between them.
 for s in (-1, 1):
-    box(C, 'wood', (s * 2.17, 1.58, 0.38), (0.28, 3.2, 0.34), bevel=0.03)
-    box(C, 'bark', (s * 2.17, 0.1, 0.38), (0.29, 0.24, 0.4), bevel=0.03)
+    box(C, 'wood', (s * 2.36, 1.58, 0.38), (0.28, 3.2, 0.34), bevel=0.03)
+    box(C, 'bark', (s * 2.36, 0.1, 0.38), (0.29, 0.24, 0.4), bevel=0.03)
     for y in (0.55, 2.75):
-        box(C, 'metal', (s * 2.17, y, 0.38), (0.295, 0.09, 0.37))
-    # Braces lean outwards: the opening has to stay free.
-    a, b = Vector((s * 2.3, 2.35, 0.46)), Vector((s * 2.82, 3.08, 0.46))
-    box(C, 'bark', (a + b) / 2, ((b - a).length, 0.17, 0.16), rot=(0, 0, math.atan2(b.y - a.y, b.x - a.x)), bevel=0.02)
-box(R, 'wood', (0, 3.37, 0.42), (6.1, 0.32, 0.42), bevel=0.035)
-for x in (-2.17, 2.17):
-    box(R, 'metal', (x, 3.37, 0.42), (0.1, 0.33, 0.45))
+        box(C, 'metal', (s * 2.36, y, 0.38), (0.295, 0.09, 0.37))
+    box(C, 'bark', (s * 2.26, 1.6, -0.17), (0.52, 3.2, 0.28), bevel=0.02)
+    a, b = Vector((s * 2.0, 2.3, -0.22)), Vector((s * 1.25, 3.2, -0.22))
+    box(C, 'bark', (a + b) / 2, ((b - a).length + 0.15, 0.17, 0.16), rot=(0, 0, math.atan2(b.y - a.y, b.x - a.x)), bevel=0.02)
+box(C, 'wood', (0, 3.37, 0.42), (5.7, 0.32, 0.42), bevel=0.035)
+for x in (-2.36, 2.36):
+    box(C, 'metal', (x, 3.37, 0.42), (0.1, 0.33, 0.45))
 for x in (-1.3, 0, 1.3):
-    box(R, 'bark', (x, 3.36, 0.1), (0.2, 0.22, 0.7), bevel=0.02)
-for z in (-1.3, -3.2):
-    box(R, 'bark', (0, 3.34, z), (6.0, 0.24, 0.24), bevel=0.02)
-
-# Hinged on the left post and swung out; local x runs along the door, -z faces the path.
-door = Matrix.Translation((-1.99, 0, 0.62)) @ Matrix.Rotation(math.radians(240), 4, 'Y')
-for i in range(5):
-    height = (2.86, 2.9, 2.9, 2.82, 2.66)[i]
-    box(C, 'wood' if i % 2 else 'wood_light', (0.11 + i * 0.208, 0.08 + height / 2, 0), (0.198, height, 0.07), bevel=0.012, frame=door)
-for y in (0.55, 2.35):
-    box(C, 'rubber', (0.5, y, -0.04), (0.94, 0.15, 0.03), frame=door)
-    box(C, 'wood', (0.53, y, 0.045), (0.96, 0.15, 0.04), frame=door)
-    for x in (0.12, 0.5, 0.86):
-        box(C, 'steel', (x, y, -0.058), (0.05, 0.05, 0.02), rot=(0, 0, 0.78), frame=door)
-box(C, 'rubber', (0.88, 1.52, -0.045), (0.1, 0.16, 0.03), frame=door)
-hoop(C, 'rubber', (0.88, 1.4, -0.065), 0.1, 0.018, 10, frame=door)
-
-# --- Inside -------------------------------------------------------------------------------
-span(C, 'soil', (-3.05, -0.1, -4.55), (3.05, 0.02, 0.55))
-for x, z, r in ((-0.9, -0.5, 0.5), (0.5, -0.3, 0.48), (-0.2, -1.35, 0.6), (1.25, -1.15, 0.45), (-1.7, -1.5, 0.45),
-                (0.8, -2.2, 0.52), (-0.9, -2.35, 0.5), (-2.3, -2.5, 0.36), (1.5, -3.1, 0.4), (0.2, -3.05, 0.42), (-1.6, -3.2, 0.42)):
-    slab(C, rng.choice(('stone_dark', 'rockwall')), x, z, r, 0.035)
-
-slab(C, 'soil', 0, 0.75, 1.75, 0.014, sides=11)
-
-# Desk.
-span(C, 'wood_light', (-1.8, 0.82, -4.5), (1.8, 0.9, -3.7), bevel=0.015)
-for x in (-1.68, 1.68):
-    for z in (-4.38, -3.82):
-        box(C, 'bark', (x, 0.42, z), (0.13, 0.82, 0.13))
-for x in (-1.2, 1.2):
-    span(C, 'wood', (x - 0.28, 0.06, -4.4), (x + 0.28, 0.82, -3.8))
-    for y in (0.25, 0.48, 0.7):
-        box(C, 'wood_light', (x, y, -3.79), (0.48, 0.19, 0.03))
-        box(C, 'metal', (x, y, -3.765), (0.14, 0.03, 0.03))
-for x in (-1.2, 0, 1.2):
-    box(C, 'rubber', (x, 1.45, -4.165), (1.02, 0.67, 0.1), bevel=0.015)
-    box(C, 'screen', (x, 1.45, -4.125), (0.95, 0.6, 0.05))
-    box(C, 'rubber', (x, 1.03, -4.22), (0.08, 0.3, 0.06))
-    box(C, 'rubber', (x, 0.91, -4.2), (0.34, 0.03, 0.2))
-box(C, 'rubber', (0, 0.915, -3.88), (0.56, 0.03, 0.2))
-for row in range(3):
-    box(C, 'cream', (0, 0.935, -3.94 + row * 0.06), (0.5, 0.015, 0.04))
-box(C, 'cream', (0.42, 0.915, -3.87), (0.07, 0.035, 0.1))
-rod(C, 'brick', (-0.52, 0.9, -3.86), (-0.52, 1.02, -3.86), 0.05)
+    box(C, 'bark', (x, 3.36, 0.1), (0.2, 0.22, 0.7), bevel=0.02)
+# Two leaves, modelled closed. The game swings each around its hinge, towards the visitor.
+for leaf_root, s in ((LEFT, 1), (RIGHT, -1)):
+    for i in range(6):
+        box(leaf_root, 'wood' if i % 2 else 'wood_light', (s * (0.18 + i * 0.329), 1.625 - 0.012 * (i % 3), 0), (0.318, 3.07, 0.08), bevel=0.012)
+    for y in (0.5, 1.72, 2.82):
+        box(leaf_root, 'rubber', (s * 0.83, y, 0.05), (1.62, 0.17, 0.03))
+        hull(leaf_root, 'rubber', [(s * x, y + h, z) for z in (0.035, 0.065) for x, h in ((1.63, -0.085), (1.63, 0.085), (1.86, 0))])
+        for x in (0.18, 0.67, 1.17, 1.6):
+            box(leaf_root, 'steel', (s * x, y, 0.07), (0.055, 0.055, 0.02), rot=(0, 0, math.pi / 4))
+        box(leaf_root, 'bark', (s * 1.0, y, -0.06), (1.8, 0.17, 0.05))
+    a, b = Vector((s * 0.2, 0.55, -0.06)), Vector((s * 1.8, 2.78, -0.06))
+    box(leaf_root, 'bark', (a + b) / 2, ((b - a).length, 0.15, 0.04), rot=(0, 0, math.atan2(b.y - a.y, b.x - a.x)))
+    box(leaf_root, 'rubber', (s * 1.8, 1.36, 0.05), (0.13, 0.26, 0.025))
+    hoop(leaf_root, 'metal', (s * 1.8, 1.27, 0.08), 0.1, 0.018, 10)
+# An electronic lock on old wood.
+box(RIGHT, 'metal', (-1.42, 1.36, 0.055), (0.22, 0.32, 0.04), bevel=0.012)
+box(RIGHT, 'screen', (-1.42, 1.44, 0.078), (0.16, 0.09, 0.012))
 for i in range(3):
-    box(C, ('roof', 'cream', 'moss')[i], (0.95, 0.92 + i * 0.04, -3.88), (0.28, 0.038, 0.2), rot=(0, 0.15 * i, 0))
-for x in (-1.64, 1.64):  # pot plants, lower than the screens
-    rod(C, 'roof', (x, 0.9, -3.84), (x, 1.01, -3.84), 0.06, 0.085)
-    sprig(C, (x, 1.0, -3.84), (0, 1, 0), 0.12, 7, 1.0)
+    box(RIGHT, 'glow' if i < 2 else 'warm', (-1.47 + i * 0.05, 1.3, 0.078), (0.03, 0.03, 0.012))
 
-# Chair, tucked in, with its back just under the screens.
-for i in range(5):
-    a = math.tau * i / 5 + 0.3
-    end = Vector((math.cos(a) * 0.24, 0.07, -3.68 + math.sin(a) * 0.24))
-    rod(C, 'metal', (0, 0.12, -3.68), end, 0.025, sides=5)
-    rod(C, 'rubber', end - Vector((0.02, 0.02, 0)), end + Vector((0.02, -0.02, 0)), 0.035, sides=6)
-rod(C, 'metal', (0, 0.1, -3.68), (0, 0.46, -3.68), 0.035, sides=6)
-box(C, 'rubber', (0, 0.5, -3.7), (0.5, 0.09, 0.46), bevel=0.03)
-box(C, 'metal', (0, 0.6, -3.47), (0.08, 0.28, 0.04))
-box(C, 'rubber', (0, 0.86, -3.46), (0.48, 0.5, 0.08), rot=(0.06, 0, 0), bevel=0.03)
+# Trodden earth in front of the door.
+slab(C, 'soil', 0, 0.9, 1.85, 0.03, 0.15, sides=11)
+
+# --- Vestibule: only a hint of what is behind --------------------------------------------------
+# The mountain starts right behind it, so it ends at z = -1.5.
+span(C, 'soil', (-2.3, -0.1, -1.6), (2.3, 0.02, 0.55))
+relief(C, 'earth', (-2.02, 0, -0.06), (0, 0, -1.5), (0, 3.25, 0), (1, 0, 0), (4, 5), 0.25, 0.14)
+relief(C, 'earth', (2.02, 0, -0.06), (0, 0, -1.5), (0, 3.25, 0), (-1, 0, 0), (4, 5), 0.25, 0.14)
+relief(C, 'earth', (-2.3, 0, -1.42), (4.6, 0, 0), (0, 3.4, 0), (0, 0, 1), (7, 6), 0.2, 0.1)
+relief(C, 'earth', (-2.3, 3.2, -1.65), (4.6, 0, 0), (0, 0, 1.95), (0, -1, 0), (7, 4), 0.2, 0.12)
+# The gallery goes on in the dark, behind a second frame.
+span(C, 'coal', (-0.95, 0, -1.5), (0.95, 2.35, -1.4))
 for s in (-1, 1):
-    box(C, 'metal', (s * 0.27, 0.6, -3.66), (0.04, 0.2, 0.04))
-    box(C, 'rubber', (s * 0.27, 0.72, -3.66), (0.07, 0.04, 0.28))
-
-
-def shelf(frame, length, contents):
-    """A plank with brackets and things on it; local x along the wall, z out of it."""
-    box(C, 'wood', (0, -0.025, 0.14), (length, 0.05, 0.28), frame=frame)
-    for s in (-1, 1):
-        box(C, 'bark', (s * length * 0.38, -0.12, 0.08), (0.06, 0.16, 0.14), frame=frame)
-    x = -length / 2 + 0.08
-    while x < length / 2 - 0.3:
-        if rng.random() < contents:
-            for _ in range(rng.randint(3, 5)):
-                w, h = rng.uniform(0.045, 0.07), rng.uniform(0.2, 0.3)
-                if x + w > length / 2 - 0.05:
-                    break
-                box(C, rng.choice(('roof', 'moss', 'cream', 'screen', 'brass', 'roof_dark')), (x + w / 2, h / 2, 0.13), (w, h, 0.18), frame=frame)
-                x += w + 0.006
-        else:
-            w, h = rng.uniform(0.2, 0.28), rng.uniform(0.14, 0.22)
-            box(C, rng.choice(('wood_light', 'metal', 'cream')), (x + w / 2, h / 2, 0.14), (w, h, 0.2), frame=frame)
-            box(C, 'bark', (x + w / 2, h / 2, 0.245), (w * 0.4, 0.04, 0.02), frame=frame)
-            x += w
-        x += rng.uniform(0.06, 0.14)
-
-
-for x, y, length in ((-1.75, 2.05, 1.7), (0.15, 2.05, 1.7), (-1.4, 2.6, 2.2), (1.15, 2.6, 1.9), (2.1, 2.05, 1.5)):
-    shelf(Matrix.Translation((x, y, -4.5)), length, 0.6)
-for y, z, length in ((1.45, -2.6, 2.4), (2.05, -2.4, 2.8), (2.65, -2.7, 2.0)):
-    shelf(Matrix.Translation((-3, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y'), length, 0.55)
-
-# Server racks along the right wall: lights towards the room and towards the mouth.
-for z0, z1, top in ((-3.2, -2.24, 1.8), (-2.18, -1.22, 2.15)):
-    span(C, 'rubber', (2.26, 0.02, z0), (3.0, top, z1), bevel=0.02)
-    span(C, 'metal', (2.23, 0.08, z0 + 0.03), (2.27, top - 0.06, z1 - 0.03))
-    box(C, 'glow', (2.222, top - 0.16, (z0 + z1) / 2), (0.016, 0.05, 0.6))
-    y = 0.16
-    while y < top - 0.4:
-        box(C, 'rubber', (2.222, y + 0.08, (z0 + z1) / 2), (0.03, 0.15, 0.82))
-        for i in range(rng.randint(2, 5)):
-            box(C, 'glow' if rng.random() < 0.85 else 'warm', (2.206, y + 0.08, z0 + 0.16 + i * 0.09), (0.012, 0.035, 0.05))
-        y += 0.19
-for i in range(7):
-    box(C, 'metal', (2.63, 0.3 + i * 0.22, -1.215), (0.6, 0.15, 0.02))
-    for k in range(rng.randint(2, 4)):
-        box(C, 'glow', (2.42 + k * 0.1, 0.3 + i * 0.22, -1.207), (0.05, 0.035, 0.012))
-box(C, 'glow', (2.63, 1.96, -1.214), (0.5, 0.05, 0.02))
-
-# Hanging lamp: part of the roof although it hangs below the cut.
-LAMP = Vector((0, 0, -2.1))
-rod(R, 'rubber', LAMP + Vector((0, 2.78, 0)), LAMP + Vector((0, 3.5, 0)), 0.014, sides=5)
-rod(R, 'metal', LAMP + Vector((0, 2.6, 0)), LAMP + Vector((0, 2.8, 0)), 0.3, 0.05, 10)
-rod(R, 'warm', LAMP + Vector((0, 2.46, 0)), LAMP + Vector((0, 2.61, 0)), 0.07, 0.1, 8)
+    box(C, 'bark', (s * 1.0, 1.2, -1.34), (0.2, 2.4, 0.2), bevel=0.02)
+    box(C, 'bark', (s * 1.86, 1.6, -0.55), (0.2, 3.2, 0.2), bevel=0.02)
+box(C, 'bark', (0, 2.45, -1.34), (2.5, 0.2, 0.22), bevel=0.02)
+box(C, 'bark', (0, 3.1, -0.55), (3.9, 0.2, 0.22), bevel=0.02)
+for x, z, r in ((-0.9, -0.5, 0.45), (0.5, -0.3, 0.48), (1.3, -0.85, 0.34), (-0.1, -1.05, 0.36)):
+    slab(C, rng.choice(('stone_dark', 'rockwall')), x, z, r, 0.035)
+LAMP = Vector((0.1, 0, -0.55))
+rod(C, 'rubber', LAMP + Vector((0, 2.66, 0)), LAMP + Vector((0, 3.05, 0)), 0.014, sides=5)
+rod(C, 'metal', LAMP + Vector((0, 2.5, 0)), LAMP + Vector((0, 2.68, 0)), 0.25, 0.05, 10)
+rod(C, 'warm', LAMP + Vector((0, 2.36, 0)), LAMP + Vector((0, 2.51, 0)), 0.075, 0.1, 8)
+box(C, 'metal', (1.5, 1.55, -1.34), (0.36, 0.5, 0.14), bevel=0.02)
+for i in range(3):
+    box(C, 'glow' if i else 'warm', (1.4 + i * 0.1, 1.68, -1.265), (0.05, 0.05, 0.015))
+tube(C, 'cable', [(1.5, 1.8, -1.32), (1.55, 2.5, -1.3), (1.3, 2.95, -0.9), (0.7, 2.82, -0.42), (0.1, 3.0, -0.4), (-0.8, 2.78, -0.42), (-1.7, 3.05, -0.4)], 0.03)
+tube(C, 'rubber', [(1.42, 1.32, -1.3), (1.35, 0.6, -1.28), (1.15, 0.04, -1.1), (0.5, 0.05, -1.25), (0.2, 0.05, -1.5)], 0.03)
 
 
 # --- Outside -------------------------------------------------------------------------------
@@ -607,8 +559,8 @@ for i, (width, shift) in enumerate(((1.3, 0), (1.27, 0.015), (1.3, 0), (1.26, -0
 box(C, 'bark', (-3.68, 2.82, 0.56), (1.0, 0.14, 0.14), bevel=0.02)
 box(C, 'bark', (-3.86, 2.62, 0.52), (0.42, 0.09, 0.09), rot=(0, 0, 0.8))
 lantern(-3.35, 2.76, 0.62)
-box(C, 'metal', (2.42, 2.3, 0.5), (0.3, 0.05, 0.05))
-lantern(2.55, 2.3, 0.56)
+box(C, 'metal', (2.56, 2.3, 0.5), (0.3, 0.05, 0.05))
+lantern(2.68, 2.3, 0.57)
 
 # Fan: an open metal box, so the rotor turns inside a real cavity.
 fx, fy = FAN_AT.x, FAN_AT.y
@@ -679,24 +631,24 @@ for x, z, h in ((-4.75, 0.95, 0.5), (-4.45, 1.15, 0.28), (-4.95, 1.25, 0.2), (4.
     rod(C, 'shroom', (x, h * 0.88, z), (x, h * 1.1, z), h * 0.4, h * 0.26, 8)
     rod(C, 'shroom', (x, h * 1.1, z), (x, h * 1.26, z), h * 0.26, h * 0.06, 8)
 
-# Antenna on the right shoulder.
-base = summit(3.75, -1.3)
+# Antenna, higher up on the turf.
+base = summit(5.0, -1.5)
 ax, ay, az = base.x, base.y - 0.25, base.z
 mast = [Vector((ax + math.cos(a) * 0.15, 0, az + math.sin(a) * 0.15)) for a in (0.5, 0.5 + math.tau / 3, 0.5 + 2 * math.tau / 3)]
 for i, leg in enumerate(mast):
-    rod(R, 'metal', leg + Vector((0, ay, 0)), Vector((ax, ay + 2.0, az)).lerp(leg + Vector((0, ay + 2.0, 0)), 0.45), 0.028, sides=5)
+    rod(C, 'metal', leg + Vector((0, ay, 0)), Vector((ax, ay + 2.0, az)).lerp(leg + Vector((0, ay + 2.0, 0)), 0.45), 0.028, sides=5)
     for k in range(4):
         y = ay + 0.35 + k * 0.42
         f = 1 - 0.55 * (y - ay) / 2
         follow = mast[(i + 1) % 3]
         centre = Vector((ax, 0, az))
-        rod(R, 'metal', centre.lerp(leg, f) + Vector((0, y, 0)), centre.lerp(follow, f - 0.1) + Vector((0, y + 0.38, 0)), 0.014, sides=4)
-rod(R, 'metal', (ax, ay + 1.95, az), (ax, ay + 2.3, az), 0.04, sides=6)
-rod(R, 'rubber', (ax, ay + 2.28, az), (ax, ay + 2.33, az), 0.08, sides=8)
-rod(R, 'warm', (ax, ay + 2.33, az), (ax, ay + 2.52, az), 0.07, 0.04, 8)
+        rod(C, 'metal', centre.lerp(leg, f) + Vector((0, y, 0)), centre.lerp(follow, f - 0.1) + Vector((0, y + 0.38, 0)), 0.014, sides=4)
+rod(C, 'metal', (ax, ay + 1.95, az), (ax, ay + 2.3, az), 0.04, sides=6)
+rod(C, 'rubber', (ax, ay + 2.28, az), (ax, ay + 2.33, az), 0.08, sides=8)
+rod(C, 'warm', (ax, ay + 2.33, az), (ax, ay + 2.52, az), 0.07, 0.04, 8)
 aim = Vector((0.62, 0.25, 0.74)).normalized()
 neck = Vector((ax, ay + 1.6, az))
-rod(R, 'metal', neck, neck + aim * 0.24, 0.04, sides=6)
+rod(C, 'metal', neck, neck + aim * 0.24, 0.04, sides=6)
 dish = bmesh.new()  # a shallow closed bowl
 side, other = aim.orthogonal().normalized(), aim.cross(aim.orthogonal().normalized())
 bowl = [[dish.verts.new(neck + aim * depth + (side * math.cos(a) + other * math.sin(a)) * r)
@@ -707,12 +659,12 @@ for a, b in zip(bowl, bowl[1:]):
         dish.faces.new((a[k], a[(k + 1) % 12], b[(k + 1) % 12], b[k]))
 dish.faces.new(bowl[0])
 dish.faces.new(bowl[-1])
-merge(R, 'steel', dish)
-rod(R, 'metal', neck + aim * 0.24, neck + aim * 0.52, 0.016, sides=4)
-rod(R, 'brass', neck + aim * 0.5, neck + aim * 0.58, 0.04, sides=6)
+merge(C, 'steel', dish)
+rod(C, 'metal', neck + aim * 0.24, neck + aim * 0.52, 0.016, sides=4)
+rod(C, 'brass', neck + aim * 0.5, neck + aim * 0.58, 0.04, sides=6)
 
 
-# Cables: they creep over the rock like roots. Where they cross the cut, they are split.
+# Cables and roots creep over the earth.
 def smooth(points, steps=4):
     points = [Vector(p) for p in points]
     padded = [points[0]] + points + [points[-1]]
@@ -735,27 +687,25 @@ def creep(route, radius, lift=0.04):
 
 for k, (radius, mat) in enumerate(((0.055, 'cable'), (0.04, 'rubber'), (0.035, 'cable'))):
     d = k * 0.13
-    upper = creep([(3.75 + d, 5.9 - d), (4.1 + d, 5.1), (4.05 + d * 1.3, 4.2), (4.3 + d, 3.6), (4.35 + d, CUT)], radius)
-    tube(R, mat, upper, radius)
-    join = upper[-1]
-    lower = creep([(4.35 + d, CUT - radius), (4.6 + d * 0.8, 2.5), (4.45 + d, 1.6), (4.75 + d * 0.9, 0.8), (4.6 + d * 2, 0.15)], radius)
-    tube(C, mat, [join] + lower[1:] + [Vector((4.62 + d * 2, 0.03, 0.9 + d)), Vector((4.9 + d * 3, -0.05, 1.9 + d))], radius)
+    trail = creep([(4.9 + d, 7.3), (4.6 + d, 6.6), (4.2 + d, 5.9), (4.35 + d, 5.1), (4.1 + d * 1.3, 4.2), (4.35 + d, 3.3), (4.65 + d * 0.8, 2.5),
+                   (4.5 + d, 1.6), (4.75 + d * 0.9, 0.8), (4.6 + d * 2, 0.15)], radius)
+    tube(C, mat, [Vector((ax, ay + 0.5, az))] + trail + [Vector((4.62 + d * 2, 0.03, 0.95 + d)), Vector((4.9 + d * 3, -0.05, 1.9 + d))], radius)
     # Loop from the fan box back to the bundle.
-    tube(C, 'cable' if k else 'rubber', smooth([(4.02, 1.85 + k * 0.08, 0.5), (4.3, 1.5 - k * 0.1, 0.72), (4.62, 1.75 - k * 0.06, 0.68),
+    tube(C, 'cable' if k else 'rubber', smooth([(4.02, 1.85 + k * 0.08, 0.5), (4.3, 1.5 - k * 0.1, 0.72), (4.62, 1.75 - k * 0.06, 0.6),
                                                 (4.66 + d, 2.3, front(4.66 + d, 2.3)[0].z - 0.08)]), 0.03)
-# The tilted cable ends are trimmed flat at the cut.
-for mat in ('cable', 'rubber'):
-    for v in part(C, mat).verts:
-        v.co.y = min(v.co.y, CUT)
-    for v in part(R, mat).verts:
-        if v.co.x > 3:  # not the lamp's cord
-            v.co.y = max(v.co.y, CUT)
+for route, radius in ((((-3.5, 6.5), (-3.65, 5.6), (-3.5, 4.7), (-3.8, 3.9)), 0.05), (((-4.3, 6.4), (-4.45, 5.3), (-4.95, 4.3), (-4.8, 3.3)), 0.065),
+                      (((-4.45, 5.3), (-4.1, 4.6), (-4.25, 4.0)), 0.035), (((-5.9, 5.9), (-5.7, 4.6), (-6.0, 3.5), (-5.6, 2.3)), 0.055),
+                      (((3.6, 6.6), (3.75, 5.5), (3.55, 4.6), (3.7, 3.8)), 0.05), (((5.6, 6.3), (5.5, 5.0), (5.8, 3.8), (5.5, 2.6)), 0.06),
+                      (((5.5, 5.0), (5.15, 3.9), (5.3, 3.2)), 0.035)):
+    trail = creep(route, radius, 0.02)
+    last = trail[-1]
+    tube(C, 'bark', trail + [last + Vector((0.05, -0.2, 0.1))], radius, 5)
 # One slack line over the lintel.
-tube(R, 'cable', smooth([(-2.5, 3.6, 0.6), (-1.2, 3.3, 0.68), (0.1, 3.52, 0.66), (1.4, 3.28, 0.68), (2.6, 3.6, 0.6)], 3), 0.028)
+tube(C, 'cable', smooth([(-2.5, 3.6, 0.6), (-1.2, 3.3, 0.68), (0.1, 3.52, 0.66), (1.4, 3.28, 0.68), (2.6, 3.6, 0.6)], 3), 0.028)
 
 # --- Plants ----------------------------------------------------------------------------------
 # Places that must stay clean: lettering, notice, fan, frame and door (x0, x1, y0, y1).
-CLEAR = ((-3.05, 3.1, 3.62, 6.0), (-4.35, -2.85, 0.75, 2.95), (2.35, 4.15, 1.55, 2.9), (-2.6, 2.4, 0, 3.7))
+CLEAR = ((-3.05, 3.1, 3.62, 6.0), (-4.35, -2.85, 0.75, 2.95), (2.35, 4.15, 1.55, 2.9), (-2.6, 2.6, 0, 3.7))
 
 
 def free(x, y, margin=0.12):
@@ -763,59 +713,81 @@ def free(x, y, margin=0.12):
 
 
 def ivy(route, count, size, spread=0.16):
-    """Leaves scattered along a route over the front of the rock."""
+    """Leaves scattered along a route over the front of the bank."""
     line = smooth([(x, y, 0) for x, y in route])
     for i in range(count):
         p = line[int(i * (len(line) - 1) / max(count - 1, 1))]
         x, y = p.x + rng.uniform(-spread, spread), p.y + rng.uniform(-spread, spread)
-        if not free(x, y) or abs(y - CUT) < size:
+        if not free(x, y):
             continue
         hit, normal = front(x, y)
         if hit:
-            sprig(R if y > CUT else C, hit, normal + Vector((0, 0.25, 0.25)), size, 6, 0.45)
+            sprig(C, hit, normal + Vector((0, 0.25, 0.25)), size, 6, 0.45)
 
 
-ivy([(-3.5, 6.3), (-3.75, 5.5), (-3.9, 4.6), (-4.5, 3.9), (-4.7, 3.0), (-4.75, 2.0), (-4.9, 1.1)], 30, 0.27)
-ivy([(-5.3, 4.6), (-5.2, 3.2), (-5.3, 2.2)], 9, 0.25)
-ivy([(3.5, 6.1), (3.75, 5.2), (3.7, 4.3), (3.9, 3.6)], 13, 0.25)
-ivy([(4.9, 4.9), (5.1, 3.9), (5.1, 2.8), (5.2, 1.8)], 16, 0.27)
-for x, y in ((-1.5, 3.56), (-1.25, 3.5), (-1.05, 3.57), (1.0, 3.57), (1.25, 3.52), (2.7, 3.62), (2.95, 3.5), (-2.8, 3.55)):
-    sprig(R, (x, y, 0.63), (0, -0.2, 1), 0.19, 6, 0.4)
-for x, z, size in ((-3.2, 0.15, 0.36), (-1.25, 0.25, 0.36), (-0.3, 0.1, 0.34), (1.0, 0.25, 0.34), (2.9, 0.1, 0.38), (3.0, -1.9, 0.4),
-                   (-3.3, -2.0, 0.4), (-4.3, -1.2, 0.4), (4.5, -1.9, 0.4), (-4.4, -3.3, 0.4), (4.4, -3.6, 0.4), (-1.0, -3.6, 0.42),
-                   (0.6, -4.9, 0.42), (-2.6, -5.0, 0.42), (2.7, -5.1, 0.42), (1.3, -1.8, 0.34)):
+def grass(at, up, size, count=5):
+    """A tuft of narrow blades."""
+    up = Vector(up).normalized()
+    side = up.orthogonal().normalized()
+    other = up.cross(side)
+    turn = rng.uniform(0, math.tau)
+    for i in range(count):
+        a = turn + math.tau * i / count
+        direction = up + (side * math.cos(a) + other * math.sin(a)) * rng.uniform(0.35, 0.8)
+        leaf(C, rng.choice(('leaf', 'leaf_light', 'moss')), at, direction, up, size * rng.uniform(0.7, 1.2), size * 0.24)
+
+
+ivy([(-3.5, 6.6), (-3.75, 5.5), (-4.2, 4.6), (-4.6, 3.6), (-5.0, 2.6)], 15, 0.27, 0.22)
+ivy([(-5.6, 6.4), (-6.0, 5.0), (-6.3, 3.9), (-6.2, 2.4)], 12, 0.28, 0.25)
+ivy([(3.5, 6.5), (3.75, 5.6), (3.65, 4.7)], 8, 0.25)
+ivy([(5.6, 6.6), (5.5, 5.4), (5.9, 4.2), (5.9, 2.8), (6.0, 1.6)], 16, 0.28, 0.25)
+for x, y in ((-1.5, 3.56), (-1.25, 3.5), (-1.05, 3.57), (1.0, 3.57), (1.25, 3.52), (2.4, 3.56)):
+    sprig(C, (x, y, 0.63), (0, -0.2, 1), 0.19, 6, 0.4)
+# Turf along the brow: blades stand on top and hang over the cut.
+for i in range(34):
+    x = -5.6 + i * 0.34 + rng.uniform(-0.12, 0.12)
+    hit, normal = front(x, brow(x) + rng.uniform(0.05, 0.4))
+    grass(hit, (0, 1, 0.5), rng.uniform(0.3, 0.45), 5)
+    if i % 2:
+        grass(hit + Vector((0, -0.05, 0.02)), (0, -0.75, 0.7), 0.3, 4)
+# Bushes and grass up the slope, thinning out where the bank becomes the mountain.
+for x, y, size in ((-4.6, 7.0, 0.42), (-2.9, 7.5, 0.4), (-0.9, 7.2, 0.42), (0.7, 8.0, 0.45), (2.4, 7.3, 0.42), (3.7, 8.3, 0.45), (-3.9, 8.4, 0.45),
+                   (-1.9, 8.7, 0.42), (6.2, 7.0, 0.45), (-6.4, 6.3, 0.45), (6.9, 4.9, 0.42), (-6.9, 4.4, 0.42), (6.9, 3.1, 0.42), (-6.9, 2.6, 0.42)):
+    hit, normal = front(x, y)
     for _ in range(2):
-        hit = summit(x + rng.uniform(-0.2, 0.2), z + rng.uniform(-0.2, 0.2))
-        sprig(R, hit - Vector((0, 0.02, 0)), (0, 1, 0.25), size * 1.15, 9, 1.0)
-# Bushes at the foot, at the sides and behind too: the mound can be walked around.
-for x, z, size in ((-2.85, 1.05, 0.3), (-4.3, 0.85, 0.3), (-5.4, 0.55, 0.42), (5.55, 0.5, 0.42), (4.65, 0.75, 0.3), (3.3, 0.75, 0.26),
-                   (-5.9, -2.6, 0.45), (5.9, -2.7, 0.45), (-3.0, -6.9, 0.45), (0.1, -6.9, 0.4), (3.1, -6.9, 0.45)):
+        sprig(C, hit + Vector((rng.uniform(-0.25, 0.25), 0, 0.05)), normal + Vector((0, 0.9, 0.2)), size, 9, 1.0)
+for _ in range(40):
+    x, y = rng.uniform(-7.2, 7.2), rng.uniform(1.2, 9)
+    if free(x, y, 0.3) and merging(x, y) > 0.12:
+        hit, normal = front(x, y)
+        grass(hit, normal + Vector((0, 1, 0)), 0.34)
+# At the foot.
+for x, z, size in ((-3.05, 1.0, 0.24), (-4.3, 0.95, 0.28), (-5.9, 1.0, 0.42), (-6.9, 0.7, 0.42), (5.9, 0.95, 0.42), (6.9, 0.8, 0.42),
+                   (4.65, 0.95, 0.3), (3.35, 0.75, 0.26)):
     sprig(C, (x, 0, z), (0, 1, 0.15), size * 1.25, 10, 1.1)
-# Small pines on the crown.
-for x, z, h in ((-2.3, -3.0, 1.9), (0.5, -3.1, 2.3), (2.6, -3.7, 1.6)):
-    foot = summit(x, z)
-    rod(R, 'bark', foot - Vector((0, 0.3, 0)), foot + Vector((0, h * 0.35, 0)), 0.11, 0.07, 6)
-    for i, (low, high, r) in enumerate(((0.2, 0.58, 0.33), (0.42, 0.78, 0.25), (0.64, 1.0, 0.16))):
-        rod(R, 'leaf' if i % 2 else 'leaf_dark', foot + Vector((0, h * low, 0)), foot + Vector((0, h * high, 0)), h * r, 0.02, 7)
+for _ in range(26):
+    x, z = rng.choice((-1, 1)) * rng.uniform(2.8, 7.4), rng.uniform(0.75, 2.2)
+    grass((x, 0, z), (0, 1, 0), 0.24)
 
 
 # --- Checks ------------------------------------------------------------------------------------
-def crossing(lo, hi, roots=(C, FAN, ROBOT)):
+def crossing(lo, hi, frame=Matrix.Identity(4), skip=(LEFT, RIGHT)):
     """Materials with geometry crossing a volume the game needs free."""
     lo, hi = Vector(lo), Vector(hi)
     tmp = bmesh.new()
     bmesh.ops.create_cube(tmp, size=1)
-    bmesh.ops.transform(tmp, matrix=Matrix.LocRotScale((lo + hi) / 2, None, hi - lo), verts=tmp.verts)
+    bmesh.ops.transform(tmp, matrix=frame @ Matrix.LocRotScale((lo + hi) / 2, None, hi - lo), verts=tmp.verts)
     volume = BVHTree.FromBMesh(tmp)
     tmp.free()
     found = []
-    for root, mat in parts:
-        if root in roots:
-            tree = surface_tree((root,), (mat,))
-            inside = any(all(lo[i] < c[i] < hi[i] for i in range(3))
-                         for c in (v.co + ORIGINS[root] for v in parts[root, mat].verts))
-            if inside or volume.overlap(tree):
-                found.append((root, mat))
+    for (root, mat), bm in parts.items():
+        if root in skip:
+            continue
+        bm.verts.index_update()
+        points = [v.co + ORIGINS[root] for v in bm.verts]
+        tree = BVHTree.FromPolygons(points, [[v.index for v in f.verts] for f in bm.faces])
+        if volume.overlap(tree) or any(all(lo[i] < p[i] < hi[i] for i in range(3)) for p in (frame.inverted() @ q for q in points)):
+            found.append((root, mat))
     return found
 
 
@@ -824,23 +796,20 @@ def extent(root, axis):
     return min(values), max(values)
 
 
-everything = (C, R, FAN, ROBOT)
 problems = {
-    'mouth': crossing((-1.995, 0.06, -0.6), (1.995, 3.195, 0.45), everything),
-    'room': crossing((-2.7, 0.06, -3.4), (2.19, 2.4, -0.61), everything),
-    'by the racks': crossing((2.2, 0.06, -1.19), (2.99, 3.19, -0.61)),
-    'notice': crossing((-4.24, 0.88, 0.601), (-2.96, 1.82, 1.4), everything),
-    **{f'screen {x}': crossing((x - 0.47, 1.16, -4.099), (x + 0.47, 1.74, -3.4), everything) for x in (-1.2, 0, 1.2)},
+    'mouth': crossing((-1.99, 0.06, -0.12), (1.99, 3.19, 0.7)),
+    'notice': crossing((-4.24, 0.88, 0.601), (-2.96, 1.82, 1.4)),
 }
-assert not any(problems.values()), problems
-assert extent(C, 1)[1] <= CUT + 1e-4, extent(C, 1)
-for (root, mat), bm in parts.items():
-    if root == R:
-        low = [v.co for v in bm.verts if v.co.y < CUT - 1e-4 and (Vector((v.co.x, 0, v.co.z)) - LAMP).length > 0.35]
-        assert not low, (mat, low[:3])
-
-SIZES = {root: [tuple(round(v, 2) for v in extent(root, axis)) for axis in range(3)] for root in ORIGINS}
-
+for root, s in ((LEFT, 1), (RIGHT, -1)):  # the whole swing, up to 100 degrees
+    lo, hi = sorted((s * 0.02, s * 1.98))
+    for angle in range(0, 101, 5):
+        swing = Matrix.Translation(ORIGINS[root]) @ Matrix.Rotation(math.radians(-s * angle), 4, 'Y')
+        problems[root, angle] = crossing((lo, 0.085, -0.085), (hi, 3.17, 0.1), swing)
+    # The leaf itself has to be inside the volume just checked (its handle stands a little proud).
+    sizes = [extent(root, axis) for axis in range(3)]
+    print(root, [tuple(round(v, 3) for v in size) for size in sizes])
+problems = {place: found for place, found in problems.items() if found}
+assert not problems, problems
 # The game draws single sides: every piece must be closed and face outwards.
 for (root, mat), bm in parts.items():
     seen = set()
@@ -862,9 +831,13 @@ for (root, mat), bm in parts.items():
                      for f in island for i in range(1, len(f.verts) - 1))
         assert volume > -1e-6, ('inside out', root, mat, volume, start.verts[0].co[:])
 
+SIZES = {root: [tuple(round(v, 2) for v in extent(root, axis)) for axis in range(3)] for root in ORIGINS}
+
 # --- Export: turn to Blender axes, one node per root --------------------------------------------
 TURN = Matrix.Rotation(math.pi / 2, 4, 'X')
 roots, triangles = {}, {}
+for mat in sheet:
+    part(C, mat)
 for (root, mat), bm in parts.items():
     if root not in roots:
         roots[root] = bpy.data.objects.new(root, None)
@@ -872,6 +845,8 @@ for (root, mat), bm in parts.items():
         bpy.context.collection.objects.link(roots[root])
     bmesh.ops.transform(bm, matrix=TURN, verts=bm.verts)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for corners in sheet.get(mat, ()) if root == C else ():
+        bm.faces.new([bm.verts.new(TURN @ p) for p in corners])
     triangles[root, mat] = sum(len(f.verts) - 2 for f in bm.faces)
     mesh = bpy.data.meshes.new(f'{root}_{mat}')
     bm.to_mesh(mesh)

@@ -1,14 +1,14 @@
-// The tower: contact links on a wooden board. Approach and press Enter (or tap) to read them.
+// The dock: contact links on a wooden board. Approach and press Enter (or tap) to read them.
 import * as THREE from 'three/webgpu';
 import { litMap, toon } from './toon.ts';
 import { addPostCollider, drawWood, carve } from './wood.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { CONTACT_LINKS, EMAIL, TOWER_AT, safeHref } from './tower-data.ts';
+import { CONTACT_LINKS, EMAIL, CONTACT_AT, safeHref } from './contact-data.ts';
 import { t } from './i18n.ts';
 
-/** Board at the foot of the tower. */
-export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
-  const [x, z] = TOWER_AT;
+/** Board at the end of the dock. */
+export function createContactBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
+  const [x, z] = CONTACT_AT;
   const group = new THREE.Group();
   group.position.set(x, height(x, z), z);
   group.rotation.y = Math.atan2(-x, -z);

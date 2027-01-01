@@ -1,9 +1,7 @@
-// Skill groups: approach one of the cave's monitors and press Enter (or tap) to read it.
+// Skill groups: approach the cave's door and press Enter (or tap) to read them.
 import snapshot from './data/skills.json';
-import { skillTitle } from './i18n.ts';
+import { skillTitle, t } from './i18n.ts';
 import { parseSkills, SKILLS_URL, type SkillGroup } from './skill-data.ts';
-import { CAVE_STACKS, nearStack } from './skill-data.ts';
-export { CAVE_STACKS, nearStack };
 
 const TIMEOUT_MS = 4000;
 export function snapshotSkills(): SkillGroup[] {
@@ -26,22 +24,24 @@ export function refreshSkills(onLive: (groups: SkillGroup[]) => void, fetcher: t
     .finally(() => clearTimeout(timer));
 }
 
-/** The skills dialog: one group at a time, large, carved into a wooden board. Built with textContent only. */
+/** The skills dialog: every group, carved into a wooden board. Built with textContent only. */
 export function createSkillsDialog(dialog: HTMLDialogElement, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#skills-body')!;
   dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  const heading = (tag: string, value: string) => {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    return element;
+  };
   return {
-    open(group: SkillGroup) {
-      const title = document.createElement('h2');
-      title.textContent = skillTitle(group);
-      const list = document.createElement('ul');
-      group.skills.forEach(({ label }) => {
-        const item = document.createElement('li');
-        item.textContent = label;
-        list.append(item);
+    open(groups: SkillGroup[]) {
+      const sections = groups.flatMap((group) => {
+        const list = document.createElement('ul');
+        list.append(...group.skills.map(({ label }) => heading('li', label)));
+        return [heading('h3', skillTitle(group)), list];
       });
-      body.replaceChildren(title, list);
+      body.replaceChildren(heading('h2', t('skills.title')), ...sections);
       onOpen();
       dialog.showModal();
     },

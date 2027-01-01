@@ -1,12 +1,12 @@
-// The lake: about text and career timeline. No three.js, so Node can test it.
+// The refuge: about text and career timeline. No three.js, so Node can test it.
 import type { Point } from './world.ts';
 import type { Project } from './project-data.ts';
 
-/** Where the lake board stands, on the land between the path and the water. */
-export const LAKE_BOARD_AT: Point = [-8, 20];
+/** Where the refuge's board stands, beside the path. */
+export const ABOUT_AT: Point = [28, -4];
 const REACH = 2.4;
-export function nearLakeBoard(x: number, z: number): boolean {
-  return Math.hypot(x - LAKE_BOARD_AT[0], z - LAKE_BOARD_AT[1]) < REACH;
+export function nearAbout(x: number, z: number): boolean {
+  return Math.hypot(x - ABOUT_AT[0], z - ABOUT_AT[1]) < REACH;
 }
 
 /** Years of training and practice, counted as the portfolio site does. */

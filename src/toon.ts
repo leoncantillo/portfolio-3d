@@ -12,8 +12,8 @@ export const nightAmount = uniform(0);
 export const tint = uniform(new THREE.Vector3(1, 1, 1));
 
 // Light pools under the lamps, painted once: each lamp lights about 2 m around it.
-const POOL = 128;
-const POOL_EXTENT = 96; // metres covered, centred on the plaza
+const POOL = 192;
+const POOL_EXTENT = 144; // metres covered, centred on the plaza
 const pools = new THREE.DataTexture(new Uint8Array(POOL * POOL * 4), POOL, POOL, THREE.RGBAFormat);
 pools.magFilter = pools.minFilter = THREE.LinearFilter;
 const LAMP_COLOR = vec3(1, 0.72, 0.4);
@@ -99,7 +99,7 @@ export function propMaterials(): Record<string, THREE.Material> {
     roof: toon(0x9a4f35), roof_dark: toon(0x7d3d2c), cream: toon(0xe8dcc0), moss: toon(0x78945b),
     leaf: toon(0x4f7544), leaf_dark: toon(0x344f38), leaf_light: toon(0x8aa857),
     rubber: toon(0x2b2f33), brick: toon(0xb5452f), coal: toon(0x2f3033), chalk: toon(0xe6e2d8),
-    soil: toon(0x9b7a55), rockwall: toon(0x77716a), flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: warmGlass(),
+    soil: toon(0x9b7a55), earth: toon(0x4a3526), mud: toon(0x7a5a3a), rockwall: toon(0x77716a), flower: toon(0xf2b65a), screen: toon(0x223250), brass: toon(0xd9a441), shroom: flat(0xe7b0cf), cable: glowingCable(), glow: flat(0x9af0e2), warm: warmGlass(),
   };
   Object.values(solid).forEach(seeThrough);
   return { ...solid, water: waterMaterial() };

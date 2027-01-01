@@ -26,15 +26,19 @@ export const PLAZA: Prop[] = [
   prop('Bench', -7.4, -1.2, { turn: 1.4, solid: 0.7 }),
   // Three lanterns in the plaza; the rest line the paths out of it, about every 9 m.
   ...[[3.9, -3.4], [-2.4, 1.9], [8.2, -0.8],
-    [1.9, 7], [-2.2, 9.5], [16.75, 17.1],
-    [-15.2, -8.8], [-18.6, -19.7], [10.7, -0.2], [20.8, 2.7], [-0.3, -18.1], [5.1, -27]]
+    // To the workshop: both sides, so it is the brightest way out.
+    [2.2, -11], [-2.2, -17], [2.2, -23], [-2.2, -29],
+    // To the cave, by the plaza and round the back.
+    [-15.2, -8.8], [-23.6, -17.6], [-44.5, -19], [-54.5, -25.5], [-52.6, -37.4], [-10.8, -40], [-31, -58.3], [-47.5, -52],
+    // To the refuge and the dock.
+    [10.7, -0.2], [20.8, 2.7], [1.9, 7], [-2.2, 9.5], [2.2, 25], [18.3, 17.8]]
     .map(([x, z]) => prop('Lantern', x, z, { solid: LANTERN })),
   // Two more light the calisthenics park, one on each long side, with the arm over the pad.
-  prop('Lantern', -28.4, 24.3, { turn: -Math.PI / 2, solid: LANTERN }),
-  prop('Lantern', -25.4, 31.7, { turn: Math.PI / 2, solid: LANTERN }),
+  prop('Lantern', 27.6, 13.3, { turn: -Math.PI / 2, solid: LANTERN }),
+  prop('Lantern', 30.6, 20.7, { turn: Math.PI / 2, solid: LANTERN }),
   // The map waits at the park, where a visitor may be lost; the plaza already has the signpost.
   // Built in mapboard.ts, with its own collider, not in the GLB.
-  prop('MapBoard', -24, 24.1, { turn: -0.4 }),
+  prop('MapBoard', 32, 13.1, { turn: -0.4 }),
   prop('Mushrooms', -3.4, -6.3),
   prop('Mushrooms', -6.9, -8.6, { scale: 1.3 }),
   prop('Mushrooms', 6.6, 6.3, { scale: 0.8 }),
@@ -46,7 +50,7 @@ export const PLAZA: Prop[] = [
 ];
 
 /** Workshop stands: one per project, each standing on a bench (see scenery.ts). */
-export const STANDS: Point[] = [[27, -7], [27, -3], [31, 7], [31, 4], [35, 4], [31, -10]];
+export const STANDS: Point[] = [[-3.5, -26], [3.5, -26], [-5.5, -30.5], [5.5, -30.5], [-5.5, -34.5], [5.5, -34.5]];
 
 /** Where to stand to use the PC at the plaza's kiosk (settings). */
 export const KIOSK_SPOT: Point = [5.6, -2.8];

@@ -1,5 +1,5 @@
 // World position to map image pixels. North (-z) is up. No DOM, no three.js.
-export const MAP_VIEW = { size: 1024, center: [1, -1], span: 82 };
+export const MAP_VIEW = { size: 1024, center: [-8, -10], span: 118 };
 
 export function toMap(x: number, z: number): [number, number] {
   const { size, center, span } = MAP_VIEW;

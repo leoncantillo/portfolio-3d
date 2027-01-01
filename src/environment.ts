@@ -1,6 +1,6 @@
 // Sky, sun or moon, fog and fireflies, following the time of day.
 import * as THREE from 'three/webgpu';
-import { mix, screenUV, smoothstep, uniform } from 'three/tsl';
+import { fog, max, mix, positionWorld, rangeFogFactor, reference, screenUV, smoothstep, uniform, vec3 } from 'three/tsl';
 import { lightAt } from './daylight.ts';
 import { SUN, nightAmount, paintLamps, tint } from './toon.ts';
 import type { Point } from './world.ts';
@@ -9,12 +9,26 @@ const SHADOW_HALF = 24;
 /** The light changes in steps this many seconds apart: small enough to look continuous. */
 const REFRESH = 20;
 
+/** The entrance circle: only what is within radius of center shows; veil darkens the sky with it. */
+export type Reveal = ReturnType<typeof createEnvironment>['reveal'];
+
 export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps: readonly Point[]) {
   const texel = (SHADOW_HALF * 2) / shadowSize;
   const top = uniform(new THREE.Color());
   const bottom = uniform(new THREE.Color());
-  scene.backgroundNode = mix(top, bottom, smoothstep(0, 0.45, screenUV.y));
+  const reveal = { center: uniform(new THREE.Vector2()), radius: uniform(10_000), veil: uniform(0) };
+  const dark = vec3(0.005, 0.009, 0.006);
+  scene.backgroundNode = mix(mix(top, bottom, smoothstep(0, 0.45, screenUV.y)), dark, reveal.veil);
   scene.fog = new THREE.Fog(0xf0cfa0, 38, 105);
+  // The distance haze and the entrance circle share one node, so no material is rebuilt afterwards.
+  const away = positionWorld.xz.sub(reveal.center).length();
+  // Multiplied by veil, so whatever the circle has not reached yet fades in with the sky.
+  const hidden = smoothstep(reveal.radius.sub(0.35), reveal.radius, away).mul(reveal.veil);
+  const ring = smoothstep(reveal.radius.sub(0.55), reveal.radius.sub(0.35), away)
+    .mul(smoothstep(reveal.radius.sub(0.35), reveal.radius, away).oneMinus()).mul(reveal.veil);
+  const haze = rangeFogFactor(reference('near', 'float', scene.fog), reference('far', 'float', scene.fog));
+  scene.fogNode = fog(mix(mix(reference('color', 'color', scene.fog), dark, hidden), vec3(0.23, 0.69, 0.62), ring),
+    max(max(haze, hidden), ring));
   const hemisphere = new THREE.HemisphereLight(0xe4ecf2, 0x6b7a4a, 1.9);
   scene.add(hemisphere);
   const sun = new THREE.DirectionalLight(0xffc57d, 2.4);
@@ -51,6 +65,7 @@ export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps:
   };
 
   return {
+    reveal,
     update(delta: number, at: { x: number; y: number; z: number }, hour: number) {
       elapsed += delta;
       if (elapsed - refreshedAt >= REFRESH) { refreshedAt = elapsed; apply(hour); }

@@ -13,6 +13,8 @@ Controles: WASD o flechas, Shift para correr, Q/E o arrastrar para girar la cám
 
 Parámetros para revisar: `?x=31&z=-2` (aparecer en un punto), `?yaw=1.5` (cámara), `?hour=18.5` (hora del día; por defecto, la hora local del visitante), `?webgpu` (probar WebGPU; por defecto WebGL2).
 
+Entrada: pantalla de carga (`src/boot.ts`) y un círculo que se abre al empezar (`src/intro.ts`). `?skip` la omite; `?explore`, `?x=`, `?walk` y `?zoom` también.
+
 Modo explorador: `?explore` abre una cámara libre para revisar el terreno sin mover a León. WASD vuela, E/Q sube y baja, Shift acelera, arrastrar mira y la rueda avanza; en el celular, joystick, ▲▼ y pellizcar. El panel salta a cada zona, muestra las colisiones, da las coordenadas del punto central, copia el enlace de la vista y deja a León en ese punto. `?explore=x,y,z,tx,ty,tz` abre una vista concreta. El sitio no lo enlaza, pero no es secreto: solo permite mirar. Desde la consola: `explorer.look(x, y, z, tx, ty, tz)` y `explorer.solids(true)`.
 
 - `src/explore.ts`: modo explorador. `src/world.ts`: mapa (zonas, caminos, río, límites). `src/scenery.ts`: terreno y volúmenes. `src/layout.ts` y `src/plaza.ts`: objetos de la plaza. `src/toon.ts`, `src/grass.ts`, `src/environment.ts`: estilo, grama y luz. `src/leon.ts`: personaje.

@@ -93,6 +93,28 @@
     #ficha-body .carousel__dots button[aria-current="true"] { background: #1d2b1f; }
     dialog .close { position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; width: 44px; height: 44px; border: 0; border-radius: 22px;
       background: #1d2b1fe6; color: #f4efe2; font-size: 22px; cursor: pointer; }
+    #boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 35%, #344f38, #101a12 75%); color: #f4efe2; overflow: auto; }
+    #boot h1 { margin: 0; font: 700 clamp(34px, 9vw, 56px)/1.1 Georgia, serif; }
+    #boot p { margin: 0; max-width: 34em; }
+    #boot .who { color: #83d9ce; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+    #boot-status { margin-top: 18px; font-size: 18px; }
+    #boot-ring { --done: 0turn; width: 92px; height: 92px; border-radius: 50%; background: conic-gradient(#83d9ce var(--done), #f4efe226 0);
+      mask: radial-gradient(circle, transparent 39px, #000 40px); box-shadow: 0 0 22px #83d9ce55; }
+    /* The code takes longest to arrive, before the ring can move: a pulse shows it is not stuck. */
+    @media (prefers-reduced-motion: no-preference) { #boot-ring { animation: pulse 1.6s ease-in-out infinite; } }
+    @keyframes pulse { 50% { opacity: .45; } }
+    #boot-ring[hidden], #boot button[hidden] { display: none; }
+    #boot a { margin-top: 14px; color: #f4efe2; font-weight: 600; }
+    #boot.failed a, #boot button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+    #boot.failed a { display: inline-flex; align-items: center; background: #e0533d; text-decoration: none; }
+    #boot button { background: #f4efe2; color: #1d2b1f; }
+    #start { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(28px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom)); color: #f4efe2; text-align: center; pointer-events: none; text-shadow: 0 2px 8px #000; }
+    #start[hidden] { display: none; }
+    #start h2 { margin: 0; font: 700 clamp(30px, 8vw, 48px)/1.1 Georgia, serif; }
+    #start button { pointer-events: auto; min-height: 48px; padding: 0 28px; border: 2px solid #83d9ce; border-radius: 24px; background: #0d1620cc; color: #f4efe2; font: 700 16px system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 24px #83d9ce66; }
+    /* The whole screen starts the visit; the button shows where to tap. */
+    #start button::after { content: ''; position: fixed; inset: 0; }
+    body.intro .hud, body.intro #minimap, body.intro #map, body.intro #stick { display: none; }
     @media (pointer: coarse) {
       #minimap { width: 96px; height: 96px; }
       #stick { display: block; }
@@ -101,6 +123,20 @@
   </style>
 </head>
 <body>
+  <div id="boot">
+    <h1>León's Village</h1>
+    <p class="who" data-i18n="boot.subtitle">Portafolio de León Cantillo</p>
+    <p id="boot-status" role="status" data-i18n="boot.loading">Preparando el pueblo…</p>
+    <p id="boot-detail"></p>
+    <div id="boot-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="boot-status"></div>
+    <button id="boot-retry" type="button" data-i18n="boot.retry" hidden>Reintentar</button>
+    <a href="https://leoncantillo.github.io/portfolio/" data-i18n="boot.classic">Ver el portafolio clásico</a>
+    <noscript><p>Este sitio necesita JavaScript. This site needs JavaScript.</p></noscript>
+  </div>
+  <div id="start" hidden>
+    <h2>León's Village</h2>
+    <button type="button" data-i18n="intro.start">Empezar a explorar</button>
+  </div>
   <div class="hud" id="zone" data-i18n="loading">Cargando…</div>
   <div id="hint" hidden><span aria-hidden="true">⚙</span> <span data-i18n="hint.settings">La configuración está en el kiosco del PC</span></div>
   <div class="hud" id="help" data-i18n="help.keys">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: proyecto</div>

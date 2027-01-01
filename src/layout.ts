@@ -13,6 +13,9 @@ export interface Prop {
 const prop = (model: Prop['model'], x: number, z: number, extra: Partial<Prop> = {}): Prop =>
   ({ model, at: [x, z], ...extra });
 
+/** Collision circle of a lantern: the post and the battery at its foot. */
+const LANTERN = 0.45;
+
 export const PLAZA: Prop[] = [
   prop('GreatTree', -5.2, -7.4, { solid: 1.3 }),
   prop('Fountain', 4.8, 4.4, { solid: 1.7 }),
@@ -27,10 +30,10 @@ export const PLAZA: Prop[] = [
   ...[[3.9, -3.4], [-2.4, 1.9], [8.2, -0.8],
     [1.9, 7], [-2.2, 9.5], [16.75, 17.1],
     [-15.2, -8.8], [-20.1, -17.4], [10.7, -0.2], [20.8, 2.7], [-0.3, -18.1], [5.1, -27]]
-    .map(([x, z]) => prop('Lantern', x, z, { solid: 0.18 })),
+    .map(([x, z]) => prop('Lantern', x, z, { solid: LANTERN })),
   // Two more light the calisthenics park, one on each long side, with the arm over the pad.
-  prop('Lantern', -28.4, 24.6, { turn: -Math.PI / 2, solid: 0.18 }),
-  prop('Lantern', -25.4, 31.4, { turn: Math.PI / 2, solid: 0.18 }),
+  prop('Lantern', -28.4, 24.3, { turn: -Math.PI / 2, solid: LANTERN }),
+  prop('Lantern', -25.4, 31.7, { turn: Math.PI / 2, solid: LANTERN }),
   prop('Mushrooms', -3.4, -6.3),
   prop('Mushrooms', -6.9, -8.6, { scale: 1.3 }),
   prop('Mushrooms', 6.6, 6.3, { scale: 0.8 }),

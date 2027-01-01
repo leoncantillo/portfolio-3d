@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import modelUrl from './assets/workshop.glb?url';
 import { propMaterials } from './toon.ts';
 import { height } from './world.ts';
+import { STANDS } from './layout.ts';
 
 /** Where the shed stands; its footprint is about 6.4 × 6.4 m. */
 export const SHED = { at: [0, -40] as const, half: 3.2 };
@@ -34,9 +35,18 @@ export async function loadWorkshop(scene: THREE.Scene, physics: RAPIER.World, ra
   physics.createCollider(rapier.ColliderDesc.cuboid(SHED.half, 2, SHED.half)
     .setTranslation(x, height(x, z) + 2, z));
 
+  const pedestal = library.getObjectByName('Pedestal');
+  for (const [px, pz] of STANDS) {
+    const copy = pedestal?.clone();
+    if (!copy) continue;
+    copy.position.set(px, height(px, pz), pz);
+    copy.rotation.y = Math.atan2(-px, -pz);
+    scene.add(copy);
+  }
+
   return {
     figure(slug) {
-      const found = library.getObjectByName(`Figure_${slug}`);
+      const found = library.getObjectByName(`Figure_${slug}`) ?? library.getObjectByName('Figure_default');
       return found ? found.clone() : null;
     },
   };

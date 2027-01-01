@@ -107,9 +107,9 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     physics.createCollider(rapier.ColliderDesc.cuboid(halfX, 0.15, halfZ).setTranslation(x, -0.12, z));
   }
 
-  // Workshop: the shed is in workshop.ts; six project stands here.
+  // Workshop: the shed and the stands' pedestals are in workshop.ts; their colliders here.
   for (const [x, z] of STANDS) {
-    block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);
+    physics.createCollider(rapier.ColliderDesc.cuboid(0.55, 0.45, 0.55).setTranslation(x, height(x, z) + 0.45, z));
   }
   // The refuge: a cabin and a campfire, plain volumes until it is designed.
   block([35, -5], [4, 2.6, 3.4], PALETTE.wood);

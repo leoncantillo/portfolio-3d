@@ -1,4 +1,4 @@
-// The map drawn from the world data. Used by the plaza board and the on-screen map.
+// The map drawn from the world data. Used by the map board and the on-screen map.
 import { MAP_VIEW, toMap } from './mapview.ts';
 import { BRIDGE, FOOTBRIDGE, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, type Point } from './world.ts';
 

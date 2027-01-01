@@ -22,6 +22,8 @@ import { loadPark } from './park.ts';
 import { nearLakeBoard } from './lake-data.ts';
 import { readSettings, setLanguage, skillTitle, t, translatePage, type Key } from './i18n.ts';
 import { createSettingsDialog } from './settings.ts';
+import { createBoot } from './boot.ts';
+import { createIntro } from './intro.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -31,6 +33,9 @@ const zoneLabel = document.getElementById('zone')!;
 const saved = readSettings();
 setLanguage(saved.language);
 translatePage();
+// Physics, renderer, workshop, park, plaza and León.
+const boot = createBoot(6);
+document.getElementById('boot-retry')!.addEventListener('click', () => location.reload());
 let manualHour: number | null = saved.hour;
 // ?hour=18.5 shows any time of day; otherwise the visitor's own clock.
 const fixedHour = params.get('hour');
@@ -39,6 +44,7 @@ const hourNow = () => (fixedHour !== null ? Number(fixedHour) : manualHour ?? cl
 
 async function start() {
   await RAPIER.init();
+  boot.step();
   // Phones: fewer pixels and a smaller shadow map.
   const touch = matchMedia('(pointer: coarse)').matches;
   document.getElementById('help')!.textContent = t(touch ? 'help.touch' : 'help.keys');
@@ -47,6 +53,7 @@ async function start() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   await renderer.init();
+  boot.step();
   document.body.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -57,8 +64,11 @@ async function start() {
   const forest = buildScenery(scene, physics, RAPIER);
   const stands = createStands(scene, height);
   stands.useFigures(await loadWorkshop(scene, physics, RAPIER));
+  boot.step();
   await loadPark(scene, physics, RAPIER);
+  boot.step();
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
+  boot.step();
   const grass = createGrass(scene);
 
   const radius = 0.35;
@@ -74,6 +84,7 @@ async function start() {
   physics.step();
 
   const leon = await loadLeon();
+  boot.step();
   scene.add(leon.root);
   leon.root.position.set(spawn.x, groundHeight(spawn.x, spawn.z), spawn.z);
 
@@ -186,6 +197,15 @@ async function start() {
   let sinceArrival = Infinity;
   let fall = 0;
   let first = true;
+  // Review links (?explore, ?x=…) go straight in.
+  const intro = createIntro(environment.reveal, spawn, ['explore', 'x', 'walk', 'zoom', 'skip'].some((key) => params.has(key)));
+  let waiting = true;
+  // The loading screen leaves once there is a picture behind it.
+  const draw = () => {
+    renderer.render(scene, camera);
+    if (waiting) boot.done();
+    waiting = false;
+  };
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const delta = Math.min(timer.getDelta(), 0.05);
@@ -200,7 +220,7 @@ async function start() {
       leon.update(delta, 'idle');
       environment.update(delta, { x, y, z }, hourNow());
       updatePlaza(delta);
-      renderer.render(scene, camera);
+      draw();
       return;
     }
     yaw += (pressed('KeyQ') - pressed('KeyE')) * 1.8 * delta;
@@ -209,7 +229,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen() || !intro.started()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -282,7 +302,7 @@ async function start() {
     rise = THREE.MathUtils.damp(rise, sinceArrival < 3 ? 1 : 0, 1.6, delta);
     target.set(next.x, next.y + 0.5, next.z);
     distance = THREE.MathUtils.damp(distance, wanted, 10, delta);
-    eye.set(0, 3.4 + rise * 4, 6.4 + rise * 5).multiplyScalar(distance)
+    eye.set(0, 3.4 + rise * 4, 6.4 + rise * 5).multiplyScalar(distance * (0.75 + 0.25 * intro.update(delta)))
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
     eye.y = Math.max(eye.y, height(eye.x, eye.z) + 1);
     if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
@@ -293,11 +313,11 @@ async function start() {
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());
     updatePlaza(delta);
-    renderer.render(scene, camera);
+    draw();
   });
 }
 
 start().catch((error) => {
   console.error(error);
-  zoneLabel.textContent = t('error.world');
+  boot.fail();
 });

@@ -2,7 +2,7 @@
 import { readStick } from './stick.ts';
 
 /** onZoom receives a distance factor: above 1 moves the camera away. */
-export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => void, onZoom: (factor: number) => void) {
+export function createControls(canvas: HTMLElement, onTurn: (dx: number, dy: number) => void, onZoom: (factor: number) => void) {
   const pad = document.getElementById('stick')!;
   const knob = pad.firstElementChild as HTMLElement;
   let stick = { x: 0, z: 0, run: false };
@@ -47,7 +47,7 @@ export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => 
     const point = fingers.get(event.pointerId);
     if (!point) return;
     if (fingers.size === 1) {
-      onTurn(event.clientX - point.x);
+      onTurn(event.clientX - point.x, event.clientY - point.y);
       point.x = event.clientX;
       point.y = event.clientY;
       return;
@@ -77,5 +77,6 @@ export function createControls(canvas: HTMLElement, onTurn: (pixels: number) => 
   const reset = () => { release(); fingers.clear(); };
   addEventListener('blur', reset);
 
-  return { stick: () => stick, reset };
+  /** Whether the visitor is holding the view. */
+  return { stick: () => stick, looking: () => fingers.size > 0, reset };
 }

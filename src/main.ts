@@ -17,6 +17,7 @@ import { createViewer } from './gallery.ts';
 import { createSkillsDialog, refreshSkills, snapshotSkills } from './skills.ts';
 import { loadCave } from './cave.ts';
 import { loadDock } from './dock.ts';
+import { PITCH, follow, look, type View } from './follow.ts';
 import { SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
 import { cameraReach } from './camera-reach.ts';
 import { createContactDialog, createContactBoard } from './contact.ts';
@@ -111,13 +112,13 @@ async function start() {
   addEventListener('keydown', (event) => keys.add(event.code));
   addEventListener('keyup', (event) => keys.delete(event.code));
   addEventListener('blur', () => keys.clear());
-  let yaw = Number(params.get('yaw') ?? 0);
+  const view: View = { yaw: Number(params.get('yaw') ?? 0), pitch: PITCH.rest, idle: 9 };
   // ?explore: a free camera for whoever builds the site (explore.ts). Visitors never load it.
   let explorer: ReturnType<typeof import('./explore.ts').createExplorer> | undefined;
   // The player's zoom: camera distance factor.
   let wanted = 1;
   let distance = 1;
-  const controls = createControls(renderer.domElement, (pixels) => (yaw -= pixels * 0.005),
+  const controls = createControls(renderer.domElement, (dx, dy) => look(view, dx, dy),
     (factor) => {
       if (explorer?.active()) explorer.zoom(factor);
       else wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6);
@@ -176,7 +177,7 @@ async function start() {
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
     // Lets a script walk León along the paths with the real colliders.
-    Object.assign(window, { village: { position: () => collider.translation(), face: (angle: number) => (yaw = angle) } });
+    Object.assign(window, { village: { position: () => collider.translation(), face: (angle: number) => (view.yaw = angle) } });
   }
   const pressed = (...codes: string[]) => (codes.some((code) => keys.has(code)) ? 1 : 0);
 
@@ -186,7 +187,7 @@ async function start() {
       canvas: renderer.domElement, camera, scene, physics, rapier: RAPIER,
       onWalk: ([x, , z], facing) => {
         keys.clear();
-        yaw = facing;
+        view.yaw = facing;
         first = true;
         fall = 0;
         // Water and the far side of the mountains are out of bounds: León stays where he was.
@@ -235,7 +236,8 @@ async function start() {
       draw();
       return;
     }
-    yaw += (pressed('KeyQ') - pressed('KeyE')) * 1.8 * delta;
+    const turning = pressed('KeyQ') - pressed('KeyE');
+    if (turning) look(view, -turning * 360 * delta, 0);
 
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
@@ -247,7 +249,7 @@ async function start() {
       const { x, z } = collider.translation();
       if (inSweep(x, z)) {
         const [wx, wz] = toWorld(toLocal(x, z)[0], SWEEP_CLEAR);
-        move.set(wx - x, 0, wz - z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw);
+        move.set(wx - x, 0, wz - z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -view.yaw);
       } else {
         opening = false;
         cave.setOpen(true);
@@ -257,12 +259,14 @@ async function start() {
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
       if (touch) help.hidden = true;
-      move.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+      move.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, view.yaw);
       const heading = Math.atan2(move.x, move.z);
       const turn = Math.atan2(Math.sin(heading - leon.root.rotation.y), Math.cos(heading - leon.root.rotation.y));
       leon.root.rotation.y += turn * Math.min(1, delta * 12);
       move.multiplyScalar(SPEED[gait] * delta);
     }
+    // Stepping back from the door is not the visitor walking: the view stays.
+    follow(view, gait === 'idle' || opening ? null : Math.atan2(move.x, move.z), controls.looking(), delta);
 
     const at = collider.translation();
     if (isBlocked(at.x + move.x, at.z)) move.x = 0;
@@ -328,17 +332,22 @@ async function start() {
     rise = THREE.MathUtils.damp(rise, sinceArrival < 3 ? 1 : 0, 1.6, delta);
     target.set(next.x, next.y + 0.5, next.z);
     distance = THREE.MathUtils.damp(distance, wanted, 10, delta);
-    eye.set(0, 3.4 + rise * 4, 6.4 + rise * 5).multiplyScalar(distance * (0.75 + 0.25 * intro.update(delta)))
-      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
+    const orbit = (7 + rise * 6.4) * distance * (0.75 + 0.25 * intro.update(delta));
+    // The camera never goes under León's waist: below that it is the gaze that rises.
+    const elevation = Math.max(view.pitch + rise * 0.25, 0.08);
+    eye.set(0, Math.sin(elevation) * orbit, Math.cos(elevation) * orbit)
+      .applyAxisAngle(THREE.Object3D.DEFAULT_UP, view.yaw).add(target);
     // Gentle rises lift the camera; a slope that towers over León pulls it closer instead.
     const under = height(eye.x, eye.z);
     if (under < target.y + 1.5) eye.y = Math.max(eye.y, under + 1);
-    if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
+    if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, view.yaw).add(target);
     // The mountain must not come between the camera and León.
     if (!close) eye.lerpVectors(target, eye, cameraReach(target, eye));
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));
     first = false;
-    camera.lookAt(target);
+    // Looking a little over his head leaves room for the horizon.
+    const raise = close ? 0 : 0.8 + Math.tan(Math.max(0, 0.08 - view.pitch)) * orbit;
+    camera.lookAt(target.x, target.y + raise, target.z);
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());

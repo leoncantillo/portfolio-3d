@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { DECKS, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, WATER_LEVEL, WORLD_RADIUS,
-  ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
+  GROUND_CELLS, GROUND_SIZE, ZONES, distanceToLine, height, isBlocked, type Point } from './world.ts';
 import { nightGlow, toon, waterMaterial } from './toon.ts';
+import { massif, nearestSample } from './mountain.ts';
+import { buildMountain } from './mountain-scenery.ts';
+import { plantForest } from './forest.ts';
 import { STANDS } from './layout.ts';
 import type { Tree } from './plaza.ts';
-import { PARK_AT, PARK_TREES, nearPark } from './park-data.ts';
-import { PLAZA } from './layout.ts';
 
 export const PALETTE = { forest: 0x344f38, moss: 0x78945b, wood: 0xa77b52, stone: 0xa9b2a3, tech: 0x83d9ce, water: 0x4f9bb0 };
 
@@ -16,7 +17,7 @@ const GROUND_PIXELS = 768;
 /** Painted ground: soft path edges independent of the mesh resolution. */
 function groundTexture(size: number) {
   const data = new Uint8Array(GROUND_PIXELS * GROUND_PIXELS * 4);
-  const [grass, patch, path, rock] = [0x6f8a48, 0x7f9a50, 0xab8f68, PALETTE.stone]
+  const [grass, patch, path, rock, mud, earth] = [0x6f8a48, 0x7f9a50, 0xab8f68, PALETTE.stone, 0x7a5a3a, 0x4a3526]
     .map((hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]);
   for (let j = 0; j < GROUND_PIXELS; j++) {
     for (let i = 0; i < GROUND_PIXELS; i++) {
@@ -25,8 +26,16 @@ function groundTexture(size: number) {
       const wobble = Math.sin(x * 2.3 + Math.sin(z * 1.7)) * 0.14 + Math.sin(z * 3.1 + x) * 0.08;
       const distance = Math.min(...PATHS.map((line) => distanceToLine(x, z, line))) + wobble;
       const onPath = Math.max(0, Math.min(1, (1.45 - distance) / 0.3));
-      const base = Math.hypot(x, z) > WORLD_RADIUS ? rock
-        : Math.sin(x * 0.55) * Math.sin(z * 0.47) + Math.sin((x + z) * 0.31) > 0.45 ? patch : grass;
+      const meadow = Math.sin(x * 0.55) * Math.sin(z * 0.47) + Math.sin((x + z) * 0.31) > 0.45 ? patch : grass;
+      let base = Math.hypot(x, z) > WORLD_RADIUS ? rock : meadow;
+      const tall = massif(x, z);
+      if (tall > 0.15) {
+        // By slope: grass on the gentle ground, mud where it is steep, dark earth where steeper.
+        const slope = Math.hypot(massif(x + 0.4, z) - massif(x - 0.4, z), massif(x, z + 0.4) - massif(x, z - 0.4)) / 0.8;
+        const speckle = Math.sin(x * 3.7 + z * 1.9) * Math.sin(z * 4.3 - x) * 0.18;
+        const wet = x < -31 && z < -9 && nearestSample(x, z).distance < 2;
+        base = wet || slope + speckle > 1.35 ? earth : slope + speckle > 0.75 || tall < 0.9 ? mud : meadow;
+      }
       data.set([...base.map((c, k) => Math.round(c + (path[k] - c) * onPath)), 255], (j * GROUND_PIXELS + i) * 4);
     }
   }
@@ -37,13 +46,9 @@ function groundTexture(size: number) {
   return map;
 }
 
-// Deterministic, so the map is the same on every load.
-let seed = 7;
-const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
 export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: typeof RAPIER) {
-  const size = (WORLD_RADIUS + 16) * 2;
-  const ground = new THREE.PlaneGeometry(size, size, 160, 160).rotateX(-Math.PI / 2);
+  const size = GROUND_SIZE;
+  const ground = new THREE.PlaneGeometry(size, size, GROUND_CELLS, GROUND_CELLS).rotateX(-Math.PI / 2);
   const position = ground.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < position.count; i++) position.setY(i, height(position.getX(i), position.getZ(i)));
   ground.computeVertexNormals();
@@ -66,12 +71,6 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     add(new THREE.BoxGeometry(w, h, d), color, x, y, z);
     physics.createCollider(rapier.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z));
   };
-  const forest: Tree[] = [];
-  const trunk = ([x, z]: Point, radius: number) => {
-    forest.push({ at: [x, z], scale: 0.75 + radius, turn: random() * 6.28, kind: Math.floor(random() * 3) });
-    physics.createCollider(rapier.ColliderDesc.cylinder(1.5, radius).setTranslation(x, height(x, z) + 1.5, z));
-  };
-
   // Water and crossings.
   const water = waterMaterial();
   const disc = (x: number, z: number, radius: number) => {
@@ -96,7 +95,6 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
     block([x, z], [1.6, 0.9, 1.6], PALETTE.tech);
   }
   // Tower on the hill.
-  trunk([5, -38], 0.55);
   block([2, -38], [3, 9, 3], PALETTE.wood);
   add(new THREE.ConeGeometry(1.6, 2, 8), PALETTE.tech, 2, height(2, -38) + 10, -38);
   // Lake: water wheel and year posts.
@@ -104,25 +102,11 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   wheel.rotation.y = Math.PI / 3;
   for (const x of [-4, 0, 4]) block([x, 44], [0.4, 1.4, 0.4], PALETTE.wood);
 
-  // Trees around the calisthenics park, placed by hand so they screen it.
-  for (const [dx, dz] of PARK_TREES) trunk([PARK_AT[0] + dx, PARK_AT[1] + dz], 0.35);
-
-  // Forest around the valley.
-  for (let planted = 0; planted < 150;) {
-    const angle = random() * Math.PI * 2;
-    const radius = 10 + random() * (WORLD_RADIUS - 8);
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-    const clear = !nearPark(x, z, 2) && ZONES.every(({ at, radius: r }) => Math.hypot(x - at[0], z - at[1]) > r)
-      && PATHS.every((path) => distanceToLine(x, z, path) > 3)
-      && distanceToLine(x, z, RIVER) > 4 && Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 2
-      && !isBlocked(x, z);
-    if (!clear) continue;
-    // Trees never grow into each other or into the plaza props.
-    if (forest.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.6)) continue;
-    if (PLAZA.some(({ at }) => Math.hypot(x - at[0], z - at[1]) < 2.4)) continue;
-    trunk([x, z], 0.25 + random() * 0.25);
-    planted++;
+  const sown = plantForest();
+  const forest: Tree[] = [...sown];
+  for (const { at: [x, z], radius } of sown) {
+    physics.createCollider(rapier.ColliderDesc.cylinder(1.5, radius).setTranslation(x, height(x, z) + 1.5, z));
   }
+  forest.push(...buildMountain(scene));
   return forest;
 }

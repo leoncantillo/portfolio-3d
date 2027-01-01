@@ -14,19 +14,21 @@ import { createStands } from './stands.ts';
 import { loadWorkshop } from './workshop.ts';
 import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
-import { createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
+import { createSkillsDialog, refreshSkills, snapshotSkills } from './skills.ts';
 import { loadCave } from './cave.ts';
-import { CAVE_TURN, insideCave } from './cave-data.ts';
+import { SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
+import { cameraReach } from './camera-reach.ts';
 import { createContactDialog, createTowerBoard } from './tower.ts';
 import { nearTower } from './tower-data.ts';
 import { createLakeBoard, createLakeDialog } from './lake.ts';
 import { loadPark } from './park.ts';
 import { nearLakeBoard } from './lake-data.ts';
-import { readSettings, setLanguage, skillTitle, t, translatePage, type Key } from './i18n.ts';
+import { readSettings, setLanguage, t, translatePage, type Key } from './i18n.ts';
 import { createSettingsDialog } from './settings.ts';
 import { createBoot } from './boot.ts';
 import { createIntro } from './intro.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
+import { massif } from './mountain.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
 const params = new URLSearchParams(location.search);
@@ -131,15 +133,12 @@ async function start() {
   const skillsDialog = createSkillsDialog(document.getElementById('skills') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let skillsNow = snapshotSkills();
-  cave.show(skillsNow);
-  refreshSkills((live) => {
-    skillsNow = live;
-    cave.show(live);
-  });
+  refreshSkills((live) => { skillsNow = live; });
   createTowerBoard(scene, height, physics, RAPIER);
   const contact = createContactDialog(document.getElementById('tower') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
-  let nearCave: number | null = null;
+  let nearCave = false;
+  let opening = false;
   let nearTowerNow = false;
   createLakeBoard(scene, height, physics, RAPIER);
   const lake = createLakeDialog(document.getElementById('lake') as HTMLDialogElement,
@@ -156,7 +155,8 @@ async function start() {
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
     if (explorer?.active()) return;
-    if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
+    if (nearCave && !cave.isOpen()) opening = true;
+    else if (nearCave) skillsDialog.open(skillsNow);
     else if (nearTowerNow) contact.open();
     else if (nearLakeNow) lake.open(projectsNow);
     else if (nearSettingsNow) settings.open();
@@ -223,24 +223,28 @@ async function start() {
       leon.update(delta, 'idle');
       environment.update(delta, { x, y, z }, hourNow());
       updatePlaza(delta);
-      cave.update(delta, false);
+      cave.update(delta);
       draw();
       return;
     }
     yaw += (pressed('KeyQ') - pressed('KeyE')) * 1.8 * delta;
-    // Inside the cave the camera stays near its axis: the side walls would hide León.
-    const feet = collider.translation();
-    const indoors = insideCave(feet.x, feet.z);
-    if (indoors) {
-      const off = Math.atan2(Math.sin(yaw - CAVE_TURN), Math.cos(yaw - CAVE_TURN));
-      yaw -= (off - THREE.MathUtils.clamp(off, -0.4, 0.4)) * (1 - Math.exp(-4 * delta));
-    }
 
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
     if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen() || !intro.started()) move.set(0, 0, 0);
+    // Asked to open the door from inside its sweep: León steps back, then the leaves move.
+    if (opening) {
+      const { x, z } = collider.translation();
+      if (inSweep(x, z)) {
+        const [wx, wz] = toWorld(toLocal(x, z)[0], SWEEP_CLEAR);
+        move.set(wx - x, 0, wz - z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw);
+      } else {
+        opening = false;
+        cave.setOpen(true);
+      }
+    }
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -269,19 +273,22 @@ async function start() {
     minimap.update(next.x, next.z, leon.root.rotation.y, zoneAt(next.x, next.z)?.id);
     const near = stands.nearest(next.x, next.z);
     ficha.setNear(near === null ? null : projectsNow[near] ?? null);
-    const stack = near === null && !skillsDialog.isOpen() ? nearStack(next.x, next.z) : null;
-    nearCave = stack;
-    const group = stack === null ? undefined : skillsNow[stack];
-    nearTowerNow = near === null && stack === null && !contact.isOpen() && nearTower(next.x, next.z);
+    nearCave = near === null && !skillsDialog.isOpen() && nearDoor(next.x, next.z);
+    // The door swings shut once León walks away.
+    if (!skillsDialog.isOpen() && !byDoor(next.x, next.z)) {
+      opening = false;
+      cave.setOpen(false);
+    }
+    nearTowerNow = near === null && !nearCave && !contact.isOpen() && nearTower(next.x, next.z);
     const prompt = document.getElementById('project') as HTMLButtonElement;
-    if (group) {
+    if (nearCave) {
       prompt.hidden = false;
-      prompt.textContent = t('prompt.skills', { title: skillTitle(group) });
+      prompt.textContent = t(cave.isOpen() ? 'prompt.skills' : 'prompt.door');
     } else if (nearTowerNow) {
       prompt.hidden = false;
       prompt.textContent = t('prompt.contact');
     }
-    nearLakeNow = !nearTowerNow && stack === null && near === null && !lake.isOpen() && nearLakeBoard(next.x, next.z);
+    nearLakeNow = !nearTowerNow && !nearCave && near === null && !lake.isOpen() && nearLakeBoard(next.x, next.z);
     if (nearLakeNow) {
       prompt.hidden = false;
       prompt.textContent = t('prompt.about');
@@ -299,7 +306,7 @@ async function start() {
       window.setTimeout(() => { hint.hidden = true; }, 5900);
     }
     // The PC at the plaza's kiosk.
-    nearSettingsNow = near === null && stack === null && !nearTowerNow && !nearLakeNow && !settings.isOpen()
+    nearSettingsNow = near === null && !nearCave && !nearTowerNow && !nearLakeNow && !settings.isOpen()
       && Math.hypot(next.x - KIOSK_SPOT[0], next.z - KIOSK_SPOT[1]) < 2.4;
     if (nearSettingsNow) {
       prompt.hidden = false;
@@ -315,8 +322,11 @@ async function start() {
     distance = THREE.MathUtils.damp(distance, wanted, 10, delta);
     eye.set(0, 3.4 + rise * 4, 6.4 + rise * 5).multiplyScalar(distance * (0.75 + 0.25 * intro.update(delta)))
       .applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
-    eye.y = Math.max(eye.y, height(eye.x, eye.z) + 1);
+    // The tower's hill only lifts the camera; the cave's mountain pulls it closer instead.
+    if (massif(eye.x, eye.z) === 0) eye.y = Math.max(eye.y, height(eye.x, eye.z) + 1);
     if (close) eye.set(0, 0.4, 2.6).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw).add(target);
+    // The mountain must not come between the camera and León.
+    if (!close) eye.lerpVectors(target, eye, cameraReach(target, eye));
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));
     first = false;
     camera.lookAt(target);
@@ -324,7 +334,7 @@ async function start() {
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());
     updatePlaza(delta);
-    cave.update(delta, indoors);
+    cave.update(delta);
     draw();
   });
 }

@@ -1,11 +1,13 @@
 // Pure map geometry (metres, +x east, +z south): no three.js, so tests can import it.
 
 export type Point = readonly [number, number];
+import { massif, mountain, nearestSample, WATER_LEVEL } from './mountain.ts';
+export { WATER_LEVEL };
 export interface Zone { id: string; name: string; at: Point; radius: number }
 
 export const ZONES: Zone[] = [
   { id: 'plaza', name: 'La plaza', at: [0, 0], radius: 9 },
-  { id: 'cave', name: 'La cueva', at: [-27, -22], radius: 9 },
+  { id: 'cave', name: 'La cueva', at: [-23, -18], radius: 9 },
   { id: 'workshop', name: 'El taller', at: [31, -2], radius: 10 },
   { id: 'tower', name: 'La torre', at: [2, -35], radius: 9 },
   { id: 'lake', name: 'El lago', at: [0, 31], radius: 15 },
@@ -28,7 +30,9 @@ export const DOCK = { at: [0, 23.5] as Point, halfX: 1.4, halfZ: 4.8 };
 export const DECKS = [BRIDGE, FOOTBRIDGE, DOCK];
 export const RIVER_HALF_WIDTH = 2;
 export const WORLD_RADIUS = 46;
-export const WATER_LEVEL = -0.45;
+/** The drawn ground: a square grid this wide, in this many cells a side. */
+export const GROUND_SIZE = (WORLD_RADIUS + 16) * 2;
+export const GROUND_CELLS = 160;
 export const DECK_TOP = 0.03;
 
 export function distanceToLine(x: number, z: number, line: Point[]): number {
@@ -58,7 +62,19 @@ export function height(x: number, z: number): number {
   const hill = 6 * (1 - smooth(5, 24, Math.hypot(x - 2, z + 35)));
   const mountains = 14 * smooth(WORLD_RADIUS - 2, WORLD_RADIUS + 14, Math.hypot(x, z));
   const bed = -1.2 * (1 - smooth(-1, 1.5, waterDistance(x, z)));
-  return hill + mountains + bed;
+  return hill + Math.max(mountains, mountain(x, z)) + bed;
+}
+
+/** Height of the drawn ground: the grid's triangle under (x, z), split as THREE.PlaneGeometry does. */
+export function drawnHeight(x: number, z: number): number {
+  const cell = GROUND_SIZE / GROUND_CELLS;
+  const i = Math.floor((x + GROUND_SIZE / 2) / cell);
+  const j = Math.floor((z + GROUND_SIZE / 2) / cell);
+  const u = (x + GROUND_SIZE / 2) / cell - i;
+  const v = (z + GROUND_SIZE / 2) / cell - j;
+  const at = (di: number, dj: number) => height((i + di) * cell - GROUND_SIZE / 2, (j + dj) * cell - GROUND_SIZE / 2);
+  return u + v <= 1 ? at(0, 0) + u * (at(1, 0) - at(0, 0)) + v * (at(0, 1) - at(0, 0))
+    : at(1, 1) + (1 - u) * (at(0, 1) - at(1, 1)) + (1 - v) * (at(1, 0) - at(1, 1));
 }
 
 const inside = (x: number, z: number, box: typeof BRIDGE) =>
@@ -70,10 +86,17 @@ const onDeck = (x: number, z: number) => DECKS.some((deck) => inside(x, z, deck)
 export const groundHeight = (x: number, z: number) =>
   onDeck(x, z) ? Math.max(height(x, z), DECK_TOP) : height(x, z);
 
+/** Water off the decks, or past the valley's border. */
+export const isOpenWater = (x: number, z: number) =>
+  Math.hypot(x, z) > WORLD_RADIUS || (!onDeck(x, z) && waterDistance(x, z) < 0.6);
+
 /** Where León cannot step: water and the valley border. */
 export function isBlocked(x: number, z: number): boolean {
   if (Math.hypot(x, z) > WORLD_RADIUS) return true;
   if (onDeck(x, z)) return false;
+  // The cave's mountain is not climbed, and its stream is not waded.
+  if (massif(x, z) > 0.5) return true;
+  if (x < -33 && z < -9 && nearestSample(x, z).distance < 1.4) return true;
   // The terrain dips below the water surface this far out from the bank.
   return waterDistance(x, z) < 0.6;
 }

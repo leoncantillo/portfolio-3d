@@ -20,31 +20,26 @@ export function toLocal(x: number, z: number): Point {
   return [dx * cos - dz * sin, dx * sin + dz * cos];
 }
 
-/** Under the roof: the game opens the cave up like a doll's house. */
-export function insideCave(x: number, z: number): boolean {
-  const [lx, lz] = toLocal(x, z);
-  return Math.abs(lx) < 3 && lz > -4.5 && lz < 0.2;
-}
-
 export interface Solid { x: number; z: number; halfX: number; halfZ: number; height: number }
 const solid = (x0: number, x1: number, z0: number, z1: number, height: number): Solid =>
   ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2, height });
 
+/** The facade, solid behind the door until the inside has its own space, and the props before it. */
 export const CAVE_SOLIDS: Solid[] = [
-  solid(-5.5, -3, -5.5, 0, 4), // left wall
-  solid(3, 5.5, -5.5, 0, 4), // right wall
-  solid(-5.5, 5.5, -5.5, -4.5, 4), // back wall
-  solid(-5.5, -2, -0.6, 0.4, 4), // rocks beside the mouth
-  solid(2, 5.5, -0.6, 0.4, 4),
-  solid(-1.8, 1.8, -4.5, -3.7, 0.9), // desk
-  solid(2.2, 3, -3.2, -1.2, 2.2), // servers
-  solid(-2.6, -1.9, 0.4, 1.6, 2.4), // open door
+  solid(-7, 7, -3.5, 0, 7),
   solid(-4.25, -2.95, 0.4, 0.65, 2), // notice
   solid(2.6, 3.2, 1, 1.6, 1), // robot
   solid(3.6, 4.4, 0.75, 1.55, 0.8), // crate
 ];
 
-/** Screen centres of the three monitors, one per skill group: [x, y, z] local. */
-export const MONITORS = [[-1.2, 1.45, -4.1], [0, 1.45, -4.1], [1.2, 1.45, -4.1]] as const;
-/** Where to stand to read each monitor. */
-export const MONITOR_SPOTS: Point[] = [-1.4, 0, 1.4].map((x) => toWorld(x, -3));
+/** Where to stand at the door to read the skills. */
+export const DOOR_SPOT: Point = toWorld(0, 2.6);
+/** The leaves swing outward over this much ground; whoever stands there steps back first. */
+export const SWEEP_CLEAR = 2.5;
+export function inSweep(x: number, z: number) {
+  const [lx, lz] = toLocal(x, z);
+  return Math.abs(lx) < 2.4 && lz < SWEEP_CLEAR - 0.05;
+}
+/** The door stays open this close; it is wider than the reach so it never shuts on León. */
+export const byDoor = (x: number, z: number) => Math.hypot(x - DOOR_SPOT[0], z - DOOR_SPOT[1]) < 3.8;
+export const nearDoor = (x: number, z: number) => Math.hypot(x - DOOR_SPOT[0], z - DOOR_SPOT[1]) < 1.8;

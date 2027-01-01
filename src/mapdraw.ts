@@ -1,6 +1,7 @@
 // The map drawn from the world data. Used by the map board and the on-screen map.
 import { PARK_AT, PARK_HALF } from './park-data.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
+import { PEAK, STREAM } from './mountain.ts';
 import { BRIDGE, FOOTBRIDGE, LAKE, PATHS, RIVER, RIVER_HALF_WIDTH, ZONES, type Point } from './world.ts';
 
 /** Terrain, water, paths and zone dots; no text. */
@@ -27,6 +28,10 @@ export function drawBase() {
     context.fillStyle = color;
     context.fill();
   };
+  // The cave's mountain, and the stream that comes down it.
+  disc(PEAK, 13, '#8c7350');
+  disc(PEAK, 6, '#6f573c');
+  line(STREAM, '#4f9bb0', 1.8);
   line(RIVER, '#4f9bb0', RIVER_HALF_WIDTH * 2);
   disc(LAKE.at, LAKE.radius, '#4f9bb0');
   for (const path of PATHS) line(path, '#c99f74', 2.4);

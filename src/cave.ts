@@ -1,4 +1,4 @@
-// The cave: the model from tools/build_cave.py, its colliders, the notice and the monitors.
+// The cave's facade: the model from tools/build_cave.py, its colliders and the notice.
 import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -6,10 +6,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import modelUrl from './assets/cave.glb?url';
 import { litMap, propMaterials } from './toon.ts';
 import { carve, drawWood } from './wood.ts';
-import { skillTitle, t } from './i18n.ts';
+import { t } from './i18n.ts';
 import { height } from './world.ts';
-import { CAVE_AT, CAVE_SOLIDS, CAVE_TURN, MONITORS, toWorld } from './cave-data.ts';
-import type { SkillGroup } from './skill-data.ts';
+import { CAVE_AT, CAVE_SOLIDS, CAVE_TURN, toWorld } from './cave-data.ts';
 
 function canvasPlane(width: number, height: number, pixels: [number, number]) {
   const canvas = document.createElement('canvas');
@@ -52,37 +51,28 @@ export async function loadCave(scene: THREE.Scene, physics: RAPIER.World, rapier
   notice.mesh.position.set(-3.6, 1.35, 0.62);
   model.add(notice.mesh);
 
-  const screens = MONITORS.map(([x, y, z]) => {
-    const screen = canvasPlane(0.9, 0.55, [360, 220]);
-    screen.mesh.position.set(x, y, z + 0.015);
-    model.add(screen.mesh);
-    return screen;
-  });
-  const show = (groups: SkillGroup[]) => screens.forEach(({ context, texture }, index) => {
-    context.fillStyle = '#16305c';
-    context.fillRect(0, 0, 360, 220);
-    context.fillStyle = '#d9f4ef';
-    context.font = 'bold 44px ui-monospace, Menlo, Consolas, monospace';
-    context.fillText(groups[index] ? skillTitle(groups[index]) : '…', 180, 110, 330);
-    texture.needsUpdate = true;
-  });
-  show([]);
-
-  // One warm lamp for the room; it casts no shadows.
-  const lamp = new THREE.PointLight(0xffb866, 8, 8);
-  lamp.position.set(0, 2.6, -2.2);
+  // The vestibule's warm light; it casts no shadows.
+  const lamp = new THREE.PointLight(0xffb866, 5, 4);
+  lamp.position.set(0, 2.4, -0.7);
   model.add(lamp);
 
-  const roof = model.getObjectByName('CaveRoof');
   const fan = model.getObjectByName('CaveFan');
   const robot = model.getObjectByName('CaveRobot');
+  // Closed until opened; each leaf swings outward on its hinge.
+  const left = model.getObjectByName('CaveDoorLeft');
+  const right = model.getObjectByName('CaveDoorRight');
   let elapsed = 0;
+  let open = false;
+  let swing = 0;
 
   return {
-    show,
-    update(delta: number, indoors: boolean) {
+    isOpen: () => open,
+    setOpen(value: boolean) { open = value; },
+    update(delta: number) {
       elapsed += delta;
-      if (roof) roof.visible = !indoors;
+      swing = THREE.MathUtils.damp(swing, open ? 1.75 : 0, 3.5, delta);
+      if (left) left.rotation.y = -swing;
+      if (right) right.rotation.y = swing;
       fan?.rotateZ(delta * 5);
       if (robot) robot.rotation.y = Math.sin(elapsed * 0.7) * 0.35;
     },

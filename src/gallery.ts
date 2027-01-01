@@ -1,5 +1,6 @@
 // Carousel and full-screen viewer for a project's gallery, after the portfolio site:
 // auto-advance every 5 s, paused while hovered or focused; click to zoom 2×; arrows, Esc and thumbnails.
+import { t } from './i18n.ts';
 import { MEDIA_BASE, type Media } from './project-data.ts';
 
 const INTERVAL_MS = 5000;
@@ -48,7 +49,7 @@ export function createViewer(dialog: HTMLDialogElement) {
       thumbs.replaceChildren(...media.map((item, i) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.setAttribute('aria-label', `Elemento ${i + 1} de la galería`);
+        button.setAttribute('aria-label', t('gallery.show', { number: i + 1 }));
         const preview = document.createElement('img');
         preview.src = sourceOf(item);
         preview.alt = '';
@@ -90,7 +91,7 @@ export function createCarousel(media: Media[], openAt: (index: number) => void) 
   const dotButtons = media.map((_, i) => {
     const dot = document.createElement('button');
     dot.type = 'button';
-    dot.setAttribute('aria-label', `Mostrar imagen ${i + 1}`);
+    dot.setAttribute('aria-label', t('gallery.show', { number: i + 1 }));
     dot.addEventListener('click', () => go(i));
     dots.append(dot);
     return dot;
@@ -124,7 +125,7 @@ export function createCarousel(media: Media[], openAt: (index: number) => void) 
     startX = null;
   });
 
-  root.append(track, arrow('Imagen anterior', '‹', -1), arrow('Imagen siguiente', '›', 1), dots);
+  root.append(track, arrow(t('gallery.previous'), '‹', -1), arrow(t('gallery.next'), '›', 1), dots);
   go(0);
 
   const timer = media.length > 1

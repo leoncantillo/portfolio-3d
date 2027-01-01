@@ -20,7 +20,7 @@ import { nearTower } from './tower-data.ts';
 import { createLakeBoard, createLakeDialog } from './lake.ts';
 import { loadPark } from './park.ts';
 import { nearLakeBoard } from './lake-data.ts';
-import { readSettings, setLanguage, t, translatePage, type Key } from './i18n.ts';
+import { readSettings, setLanguage, skillTitle, t, translatePage, type Key } from './i18n.ts';
 import { createSettingsDialog } from './settings.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
@@ -245,7 +245,7 @@ async function start() {
     const prompt = document.getElementById('project') as HTMLButtonElement;
     if (group) {
       prompt.hidden = false;
-      prompt.textContent = t('prompt.skills', { title: group.title });
+      prompt.textContent = t('prompt.skills', { title: skillTitle(group) });
     } else if (nearTowerNow) {
       prompt.hidden = false;
       prompt.textContent = t('prompt.contact');

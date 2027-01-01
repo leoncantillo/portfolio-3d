@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import snapshot from './data/skills.json';
 import { litMap, toon } from './toon.ts';
+import { skillTitle } from './i18n.ts';
 import { addPostCollider, carve, drawWood } from './wood.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { parseSkills, SKILLS_URL, type SkillGroup } from './skill-data.ts';
@@ -37,7 +38,7 @@ export function createSkillsDialog(dialog: HTMLDialogElement, onOpen: () => void
   return {
     open(group: SkillGroup) {
       const title = document.createElement('h2');
-      title.textContent = group.title;
+      title.textContent = skillTitle(group);
       const list = document.createElement('ul');
       group.skills.forEach(({ label }) => {
         const item = document.createElement('li');
@@ -81,7 +82,7 @@ export function createCave(scene: THREE.Scene, height: (x: number, z: number) =>
     drawWood(context, canvas.width, canvas.height);
     context.textAlign = 'center';
     context.font = 'bold 70px Georgia, serif';
-    carve(context, group?.title ?? '…', 256, 100);
+    carve(context, group ? skillTitle(group) : '…', 256, 100);
     context.font = 'bold 42px Georgia, serif';
     (group?.skills ?? []).slice(0, 10).forEach(({ label }, i) => carve(context, label, 256, 190 + i * 48));
   };

@@ -4,6 +4,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/plaza.glb?url';
+import { t as translate, type Key } from './i18n.ts';
 import { PLAZA, type Prop } from './layout.ts';
 import { createMapBoard } from './mapboard.ts';
 import { litMap, propMaterials, seeThrough, toon } from './toon.ts';
@@ -126,7 +127,7 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
 
   // Signpost boards pointing at the other zones.
   const post = PLAZA.find((item) => item.model === 'Signpost')!.at;
-  ZONES.filter((zone) => zone.id !== 'plaza').forEach(({ name, at }, i) => {
+  ZONES.filter((zone) => zone.id !== 'plaza').forEach(({ id, at }, i) => {
     const board = new THREE.Group();
     board.position.set(post[0], height(...post) + 2.35 - i * 0.3, post[1]);
     board.rotation.y = Math.atan2(-(at[1] - post[1]), at[0] - post[0]);
@@ -135,7 +136,7 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
     plank.position.x = 0.62;
     plank.castShadow = true;
     board.add(plank);
-    const map = sign(name.replace(/^(La|El) /, '').toUpperCase());
+    const map = sign(translate(`place.${id}` as Key).toUpperCase());
     for (const side of [1, -1]) {
       const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), seeThrough(litMap(map)));
       label.position.set(0.62, 0, side * 0.032);

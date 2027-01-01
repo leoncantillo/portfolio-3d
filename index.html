@@ -104,39 +104,39 @@
   <div class="hud" id="zone" data-i18n="loading">Cargando…</div>
   <div id="hint" hidden><span aria-hidden="true">⚙</span> <span data-i18n="hint.settings">La configuración está en el kiosco del PC</span></div>
   <div class="hud" id="help" data-i18n="help.keys">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: proyecto</div>
-  <button id="minimap" type="button" aria-label="Abrir el mapa"></button>
+  <button id="minimap" type="button" aria-label="Abrir el mapa" data-i18n-label="map.open"></button>
   <div id="map" hidden>
-    <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa">×</button></div>
+    <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa" data-i18n-label="map.close">×</button></div>
   </div>
   <button id="project" type="button" hidden></button>
-  <dialog id="skills" class="skills" aria-label="Habilidades">
+  <dialog id="skills" class="skills" aria-label="Habilidades" data-i18n-label="skills.title">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="skills-body"></div>
   </dialog>
-  <dialog id="tower" class="skills" aria-label="Contacto">
+  <dialog id="tower" class="skills" aria-label="Contacto" data-i18n-label="contact.title">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="tower-body"></div>
   </dialog>
-  <dialog id="settings" class="screen" aria-label="Ajustes">
+  <dialog id="settings" class="screen" aria-label="Ajustes" data-i18n-label="settings.title">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="settings-body"></div>
   </dialog>
-  <dialog id="lake" class="skills" aria-label="Sobre mí">
+  <dialog id="lake" class="skills" aria-label="Sobre mí" data-i18n-label="about.title">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="lake-body"></div>
   </dialog>
-  <dialog id="ficha" aria-label="Ficha del proyecto">
+  <dialog id="ficha" aria-label="Ficha del proyecto" data-i18n-label="project.sheet">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="ficha-body"></div>
   </dialog>
-  <dialog id="viewer" class="viewer" aria-label="Galería del proyecto">
+  <dialog id="viewer" class="viewer" aria-label="Galería del proyecto" data-i18n-label="gallery.title">
     <button class="close" type="button" data-i18n-label="close">×</button>
-    <button class="arrow prev" type="button" aria-label="Imagen anterior">‹</button>
+    <button class="arrow prev" type="button" aria-label="Imagen anterior" data-i18n-label="gallery.previous">‹</button>
     <div class="stage"><img alt=""></div>
-    <button class="arrow next" type="button" aria-label="Imagen siguiente">›</button>
+    <button class="arrow next" type="button" aria-label="Imagen siguiente" data-i18n-label="gallery.next">›</button>
     <div class="thumbs"></div>
   </dialog>
-  <div id="stick" aria-label="Joystick para caminar"><i></i></div>
+  <div id="stick" aria-label="Joystick para caminar" data-i18n-label="stick"><i></i></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -1,12 +1,20 @@
 // Interface languages. Project and skill content comes from the API and stays in Spanish.
 export type Language = 'es' | 'en';
 
-const STRINGS = {
+export const STRINGS = {
   es: {
     'help.keys': 'WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: ver',
     'help.touch': 'Joystick: caminar (a fondo, correr) · Arrastra para girar · Pellizca para acercar',
     'zone.default': 'Bosque',
     'zone.plaza': 'La plaza', 'zone.cave': 'La cueva', 'zone.workshop': 'El taller', 'zone.tower': 'La torre', 'zone.lake': 'El lago',
+    // One word each, for the signpost and the map board.
+    'place.plaza': 'Plaza', 'place.cave': 'Cueva', 'place.workshop': 'Taller', 'place.tower': 'Torre', 'place.lake': 'Lago',
+    'map.here1': 'Usted', 'map.here2': 'está aquí', 'map.open': 'Abrir el mapa', 'map.close': 'Cerrar el mapa',
+    'skills.title': 'Habilidades', 'skills.server': 'Servidor', 'skills.client': 'Cliente', 'skills.tools': 'Herramientas',
+    'project.sheet': 'Ficha del proyecto', 'project.challenges': 'Retos', 'project.learnings': 'Aprendizajes',
+    'project.language': '',
+    'gallery.title': 'Galería del proyecto', 'gallery.previous': 'Imagen anterior', 'gallery.next': 'Imagen siguiente',
+    'gallery.show': 'Mostrar imagen {number}', 'stick': 'Joystick para caminar',
     'loading': 'Cargando…',
     'error.world': 'No se pudo cargar el mundo. Revisa la consola.',
     'prompt.project': 'Ver «{title}» (Enter)',
@@ -36,6 +44,13 @@ const STRINGS = {
     'help.touch': 'Joystick: walk (push fully to run) · Drag to turn · Pinch to zoom',
     'zone.default': 'Forest',
     'zone.plaza': 'The plaza', 'zone.cave': 'The cave', 'zone.workshop': 'The workshop', 'zone.tower': 'The tower', 'zone.lake': 'The lake',
+    'place.plaza': 'Plaza', 'place.cave': 'Cave', 'place.workshop': 'Workshop', 'place.tower': 'Tower', 'place.lake': 'Lake',
+    'map.here1': 'You are', 'map.here2': 'here', 'map.open': 'Open the map', 'map.close': 'Close the map',
+    'skills.title': 'Skills', 'skills.server': 'Server', 'skills.client': 'Client', 'skills.tools': 'Tools',
+    'project.sheet': 'Project details', 'project.challenges': 'Challenges', 'project.learnings': 'Learnings',
+    'project.language': 'Project details are written in Spanish.',
+    'gallery.title': 'Project gallery', 'gallery.previous': 'Previous image', 'gallery.next': 'Next image',
+    'gallery.show': 'Show image {number}', 'stick': 'Joystick to walk',
     'loading': 'Loading…',
     'error.world': 'The world could not load. Check the console.',
     'prompt.project': 'View «{title}» (Enter)',
@@ -91,6 +106,12 @@ export function setLanguage(next: Language) { current = next; }
 export function t(key: Key, values: Record<string, string | number> = {}): string {
   const text: string = STRINGS[current][key] ?? STRINGS.es[key];
   return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`));
+}
+
+/** Name of a skill group: translated for the groups we know, as the API wrote it for any other. */
+export function skillTitle({ modifier, title }: { modifier: string; title: string }): string {
+  const key = `skills.${modifier}`;
+  return modifier !== 'title' && key in STRINGS.es ? t(key as Key) : title;
 }
 
 /** Fills the static page text marked with data-i18n (and aria-label with data-i18n-label). */

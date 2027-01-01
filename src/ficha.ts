@@ -1,7 +1,7 @@
 // The project sheet: a modal dialog built with textContent only, so project data is never HTML.
 import { MEDIA_BASE, safeHref, type Project } from './projects.ts';
 import { createCarousel } from './gallery.ts';
-import { t } from './i18n.ts';
+import { language, t } from './i18n.ts';
 
 export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement, viewer: { open(media: Project['gallery'], start: number): void }, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#ficha-body')!;
@@ -31,6 +31,7 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
     cover.alt = project.featured.alt ?? '';
     cover.className = 'cover';
     body.append(cover, text('h2', project.title), text('p', `${project.completed_at} · ${project.role}`, 'meta'));
+    if (language() !== 'es') body.append(text('p', t('project.language'), 'meta'));
     body.append(text('p', project.brief_description, 'lead'), text('p', project.complete_description));
     if (project.architecture) body.append(text('p', project.architecture));
     if (project.impact) body.append(text('p', project.impact));
@@ -44,7 +45,7 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
       disposeCarousel = carousel.destroy;
       body.append(carousel.element);
     }
-    body.append(...list('Retos', project.challenges), ...list('Aprendizajes', project.learnings));
+    body.append(...list(t('project.challenges'), project.challenges), ...list(t('project.learnings'), project.learnings));
     const links = document.createElement('p');
     links.className = 'links';
     project.links.forEach((link) => {

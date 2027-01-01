@@ -151,6 +151,8 @@ async function start() {
     // Lets a script walk León along the paths with the real colliders.
     Object.assign(window, { village: { position: () => collider.translation(), face: (angle: number) => (yaw = angle) } });
   }
+  // ?cam=x,y,z,tx,ty,tz holds the camera still on a target, to review a model without León in the way.
+  const fixedCamera = import.meta.env.DEV ? params.get('cam')?.split(',').map(Number) : undefined;
   const pressed = (...codes: string[]) => (codes.some((code) => keys.has(code)) ? 1 : 0);
 
   const timer = new THREE.Timer();
@@ -252,6 +254,10 @@ async function start() {
     camera.position.lerp(eye, first ? 1 : 1 - Math.exp(-8 * delta));
     first = false;
     camera.lookAt(target);
+    if (fixedCamera) {
+      camera.position.fromArray(fixedCamera);
+      camera.lookAt(fixedCamera[3], fixedCamera[4], fixedCamera[5]);
+    }
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());

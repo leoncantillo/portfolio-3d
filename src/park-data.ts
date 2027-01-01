@@ -1,37 +1,33 @@
-// The calisthenics park, west of the lake and away from the river: a surprise for whoever
-// explores. No sign, no prompt. Pure data so Node can test it. tools/build_park.py uses the same
-// numbers, with the depth axis (dz here, Blender -y) flipped.
-// Layout copied from the reference: a row of four posts, low bar at one end, high bars, and
-// stretch hoops in front, over a black rubber pad.
+// The calisthenics park, in the woods west of the lake: a surprise for whoever explores. No sign, no prompt.
+// Pure data so Node can test it. tools/build_park.py models the same numbers.
+// Layout taken from the reference photo: pull-up bars in an L (low, high, medium), a pair of
+// parallel bars in front of the low end, and a pair of parallettes in front of the corner.
 import type { Point } from './world.ts';
 
-/** Centre of the park on the ground. */
-export const PARK_AT: Point = [-28, 30];
+/** Centre of the park, where the ground is flat under the whole pad. */
+export const PARK_AT: Point = [-27, 28];
 
 /** Half the rubber pad, metres. Trees keep out of this area plus a margin. */
 export const PARK_HALF = { x: 4, z: 3 };
 
-/** Posts of the row, metres from the centre. The first is 1.3 m tall, the others 2.3 m. */
-export const PARK_POSTS: Point[] = [[-3.0, 0.6], [-1.0, 0.6], [1.5, 0.6], [3.0, 0.6]];
+/** Pull-up posts, as [x, z, height] from the centre. The third one is the corner of the L. */
+export const PARK_POSTS: [number, number, number][] = [
+  [-1.95, -1.85, 1.4], [-0.25, -1.85, 2.65], [1.95, -1.85, 2.65], [1.95, 0.15, 2.45],
+];
 
-/** Rings hang from the high bar between the second and third post, centre at 1.9 m. */
-export const RING_SPOTS: Point[] = [[-0.3, 0.6], [0.4, 0.6]];
-
-/**
- * Solid bars, as [x1, z1, x2, z2, height]. The low bar, and the tops of the stretch hoops, block the way.
- * The high bars sit above head height, so they are not solid.
- */
+/** Bars low enough to walk into, as [x1, z1, x2, z2, height]. The pull-up bars pass over León's head. */
 export const BARS: [number, number, number, number, number][] = [
-  [-3.0, 0.6, -1.0, 0.6, 1.1],
-  // Tall stretch hoops (top at 0.75 m) and low ones (top at 0.4 m), about 1.2 m in front of the row.
-  [-2.2, 1.8, -2.2, 2.6, 0.75],
-  [-1.4, 1.8, -1.4, 2.6, 0.75],
-  [1.6, 1.8, 1.6, 2.6, 0.4],
-  [2.4, 1.8, 2.4, 2.6, 0.4],
+  [-1.95, -1.85, -0.25, -1.85, 1.2],
+  // Parallel bars.
+  [-2.15, 0.35, -2.15, 2.15, 1.15],
+  [-1.5, 0.35, -1.5, 2.15, 1.15],
+  // Parallettes.
+  [-0.1, 1.45, 1.3, 1.45, 0.35],
+  [-0.1, 2.0, 1.3, 2.0, 0.35],
 ];
 
 /** Trees planted by hand around the park, so it hides from the plain view but stays easy to enter. */
-export const PARK_TREES: Point[] = [[-6.5, -3.0], [-1.5, 4.5], [6.0, -4.5], [6.5, 3.0], [-1.0, -5.5]];
+export const PARK_TREES: Point[] = [[6.2, -3.4], [6.6, 1.4], [2.2, -5.4], [-2.8, -5.2], [3.4, 5.4]];
 
 /** True when (x, z) is inside the park footprint, grown by `margin` metres. */
 export function nearPark(x: number, z: number, margin = 0): boolean {

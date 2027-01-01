@@ -1,21 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BARS, PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, RING_SPOTS, nearPark } from '../src/park-data.ts';
-import { isBlocked, distanceToLine, PATHS, LAKE, RIVER } from '../src/world.ts';
+import { BARS, PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, nearPark } from '../src/park-data.ts';
+import { isBlocked, distanceToLine, height, PATHS, LAKE, RIVER } from '../src/world.ts';
 
 test('the park stands on dry open ground, away from the river, the lake and the paths', () => {
   const [cx, cz] = PARK_AT;
   for (let dx = -PARK_HALF.x; dx <= PARK_HALF.x; dx += 1) for (let dz = -PARK_HALF.z; dz <= PARK_HALF.z; dz += 1) {
     const x = cx + dx, z = cz + dz;
     assert.ok(!isBlocked(x, z), `blocked at ${x}, ${z}`);
+    assert.ok(Math.abs(height(x, z)) < 0.03, `ground pokes through the pad at ${x}, ${z}`);
     assert.ok(Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 1, `in the water at ${x}, ${z}`);
     assert.ok(distanceToLine(x, z, RIVER) > 6, `too close to the river at ${x}, ${z}`);
     for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > 2, `on a path at ${x}, ${z}`);
   }
 });
 
-test('posts, rings and bars sit inside the footprint', () => {
-  for (const [x, z] of [...PARK_POSTS, ...RING_SPOTS]) {
+test('posts and bars sit inside the footprint', () => {
+  for (const [x, z] of PARK_POSTS) {
     assert.ok(Math.abs(x) <= PARK_HALF.x && Math.abs(z) <= PARK_HALF.z);
   }
   for (const [x1, z1, x2, z2] of BARS) {

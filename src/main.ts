@@ -14,6 +14,7 @@ import { createStands } from './stands.ts';
 import { loadWorkshop } from './workshop.ts';
 import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
+import { createCave, createSkillsDialog, nearStack, refreshSkills, snapshotSkills } from './skills.ts';
 import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
@@ -92,8 +93,20 @@ async function start() {
     projectsNow = live;
     stands.show(live);
   });
+  const cave = createCave(scene, height);
+  const skillsDialog = createSkillsDialog(document.getElementById('skills') as HTMLDialogElement,
+    () => { keys.clear(); controls.reset(); });
+  let skillsNow = snapshotSkills();
+  cave.show(skillsNow);
+  refreshSkills((live) => {
+    skillsNow = live;
+    cave.show(live);
+  });
+  let nearCave: number | null = null;
   addEventListener('keydown', (event) => {
-    if (event.code === 'Enter' && !event.repeat) ficha.openNear();
+    if (event.code !== 'Enter' || event.repeat) return;
+    if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
+    else ficha.openNear();
   });
   const help = document.getElementById('help')!;
   const close = params.has('zoom');
@@ -122,7 +135,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen()) move.set(0, 0, 0);
+    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen()) move.set(0, 0, 0);
     const gait: Gait = move.lengthSq() === 0 ? 'idle'
       : stick.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
     if (gait !== 'idle') {
@@ -151,6 +164,14 @@ async function start() {
     minimap.update(next.x, next.z, leon.root.rotation.y, zoneAt(next.x, next.z)?.id);
     const near = stands.nearest(next.x, next.z);
     ficha.setNear(near === null ? null : projectsNow[near] ?? null);
+    const stack = near === null && !skillsDialog.isOpen() ? nearStack(next.x, next.z) : null;
+    nearCave = stack;
+    const group = stack === null ? undefined : skillsNow[stack];
+    if (group) {
+      const prompt = document.getElementById('project') as HTMLButtonElement;
+      prompt.hidden = false;
+      prompt.textContent = `Ver «${group.title}» (Enter)`;
+    }
 
     const zone = zoneAt(next.x, next.z);
     zoneLabel.textContent = zone?.name ?? 'Bosque';

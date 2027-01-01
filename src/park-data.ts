@@ -27,7 +27,7 @@ export const BARS: [number, number, number, number, number][] = [
 ];
 
 /** Trees planted by hand around the park, so it hides from the plain view but stays easy to enter. */
-export const PARK_TREES: Point[] = [[6.2, -3.4], [6.6, 1.4], [2.2, -5.4], [-2.8, -5.2], [3.4, 5.4]];
+export const PARK_TREES: Point[] = [[6.2, -3.4], [6.6, 1.4], [0, -6.4], [-2.8, -5.2], [3.4, 5.4]];
 
 /** True when (x, z) is inside the park footprint, grown by `margin` metres. */
 export function nearPark(x: number, z: number, margin = 0): boolean {

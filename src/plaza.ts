@@ -111,7 +111,7 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
   });
 
   fountainJets(scene);
-  createMapBoard(scene, PLAZA.find((item) => item.model === 'MapBoard')!.at);
+  createMapBoard(scene, physics, rapier, PLAZA.find((item) => item.model === 'MapBoard')!);
 
   // Moving parts.
   const spinner = (name: string, type: Prop['model'], y: number) => {

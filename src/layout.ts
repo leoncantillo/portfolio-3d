@@ -20,8 +20,6 @@ export const PLAZA: Prop[] = [
   prop('GreatTree', -5.2, -7.4, { solid: 1.3 }),
   prop('Fountain', 4.8, 4.4, { solid: 1.7 }),
   prop('Kiosk', 5.6, -4.6, { turn: -0.5, solid: 1.2 }),
-  // Built in mapboard.ts, not in the GLB.
-  prop('MapBoard', 1.7, -3, { solid: 1.05 }),
   prop('Signpost', 3.7, 2.2, { solid: 0.2 }),
   prop('Bench', -4.2, 3.6, { turn: 2.3, solid: 0.7 }),
   prop('Bench', 8.2, 5.6, { turn: -2, solid: 0.7 }),
@@ -34,6 +32,9 @@ export const PLAZA: Prop[] = [
   // Two more light the calisthenics park, one on each long side, with the arm over the pad.
   prop('Lantern', -28.4, 24.3, { turn: -Math.PI / 2, solid: LANTERN }),
   prop('Lantern', -25.4, 31.7, { turn: Math.PI / 2, solid: LANTERN }),
+  // The map waits at the park, where a visitor may be lost; the plaza already has the signpost.
+  // Built in mapboard.ts, with its own collider, not in the GLB.
+  prop('MapBoard', -24, 24.1, { turn: -0.4 }),
   prop('Mushrooms', -3.4, -6.3),
   prop('Mushrooms', -6.9, -8.6, { scale: 1.3 }),
   prop('Mushrooms', 6.6, 6.3, { scale: 0.8 }),

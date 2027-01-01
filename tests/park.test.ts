@@ -44,3 +44,11 @@ test('lanterns light both sides of the park from outside the pad', () => {
     for (const [dx, dz] of PARK_TREES) assert.ok(Math.hypot(PARK_AT[0] + dx - x, PARK_AT[1] + dz - z) > 2, 'tree over a lantern');
   }
 });
+
+test('the map board stands beside the pad, clear of trees and lanterns', () => {
+  const { at: [x, z] } = PLAZA.find(({ model }) => model === 'MapBoard')!;
+  assert.ok(nearPark(x, z, 2) && !nearPark(x, z, 0.4));
+  const around = [...PARK_TREES.map(([dx, dz]) => [PARK_AT[0] + dx, PARK_AT[1] + dz]),
+    ...PLAZA.filter(({ model }) => model === 'Lantern').map(({ at }) => at)];
+  for (const [ox, oz] of around) assert.ok(Math.hypot(ox - x, oz - z) > 2.4, `too close to ${ox}, ${oz}`);
+});

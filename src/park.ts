@@ -1,4 +1,4 @@
-// The calisthenics park: a climbing cage, parallel bars, stretch hoops and a rubber pad.
+// The calisthenics park: pull-up bars in an L, wooden rings, parallel bars and parallettes on a rubber pad.
 import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -21,16 +21,16 @@ export async function loadPark(scene: THREE.Scene, physics: RAPIER.World, rapier
   const park = library.getObjectByName('Park')!.clone();
   park.position.set(x, height(x, z), z);
   scene.add(park);
-  // Posts block the way; the rubber pad and the bars do not.
-  for (const [px, pz] of PARK_POSTS) {
-    physics.createCollider(rapier.ColliderDesc.cylinder(1.2, 0.08)
-      .setTranslation(x + px, height(x, z) + 1.2, z + pz));
+  const ground = height(x, z);
+  for (const [px, pz, tall] of PARK_POSTS) {
+    physics.createCollider(rapier.ColliderDesc.cylinder(tall / 2, 0.08)
+      .setTranslation(x + px, ground + tall / 2, z + pz));
   }
-  // Bars block the way too: a thin box along each rail, so you walk around them or in through the open front.
-  for (const [x1, z1, x2, z2, h] of BARS) {
-    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-    const halfX = Math.abs(x2 - x1) / 2 + 0.05, halfZ = Math.abs(z2 - z1) / 2 + 0.05;
-    physics.createCollider(rapier.ColliderDesc.cuboid(halfX, 0.05, halfZ)
-      .setTranslation(x + mx, height(x, z) + h, z + mz));
+  // Each low bar is a thin wall down to the ground, tall enough that León cannot step over it.
+  for (const [x1, z1, x2, z2, bar] of BARS) {
+    const tall = Math.max(bar, 0.7);
+    physics.createCollider(rapier.ColliderDesc
+      .cuboid(Math.abs(x2 - x1) / 2 + 0.04, tall / 2, Math.abs(z2 - z1) / 2 + 0.04)
+      .setTranslation(x + (x1 + x2) / 2, ground + tall / 2, z + (z1 + z2) / 2));
   }
 }

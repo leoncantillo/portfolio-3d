@@ -1,7 +1,7 @@
 # blender -b --factory-startup --python tools/build_park.py -- out.glb
-# The calisthenics park: a metal climbing cage with an open front, parallel bars beside it,
-# two wooden rings hanging from the cage (the only wood), and a rubber pad. Offsets match src/park-data.ts.
-# One named root (Park), with materials named like the other props so the runtime can restyle them.
+# The calisthenics park, after the reference photo: pull-up bars in an L, parallel bars, parallettes,
+# wooden rings on the high bar, and a rubber pad with a stone kerb. Same numbers as src/park-data.ts.
+# Points are written (x, z, height) as in the game; Blender's y is the game's -z.
 import math
 import sys
 
@@ -13,111 +13,125 @@ out = sys.argv[sys.argv.index('--') + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = {}
 
-
-# Distinct base colours: identical materials get merged by the glTF optimizer, and then every part
-# takes the same colour. The runtime restyles each part by its material name anyway.
-COLOURS = {'metal': (0.43, 0.46, 0.46), 'rubber': (0.17, 0.18, 0.2), 'wood': (0.63, 0.48, 0.32)}
-
-
-def material(name):
-    mat = bpy.data.materials.get(name)
-    if not mat:
-        mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
-        mat.diffuse_color = (*COLOURS[name], 1.0)
-        bsdf = mat.node_tree.nodes.get('Principled BSDF')
-        if bsdf:
-            bsdf.inputs['Base Color'].default_value = (*COLOURS[name], 1.0)
-    return mat
+# The runtime restyles each part by its material name, but the colours must differ here:
+# the glTF optimizer merges identical materials.
+COLOURS = {'steel': (0.6, 0.65, 0.65), 'rubber': (0.03, 0.03, 0.04), 'wood_light': (0.6, 0.4, 0.2),
+           'stone': (0.45, 0.48, 0.4), 'bark': (0.2, 0.1, 0.05)}
 
 
 def part(name):
     return parts.setdefault(name, bmesh.new())
 
 
-def add_mesh(bm, tmp):
-    mesh = bpy.data.meshes.new('tmp')
-    tmp.to_mesh(mesh)
-    tmp.free()
-    bm.from_mesh(mesh)
-    bpy.data.meshes.remove(mesh)
+def point(x, z, h):
+    return Vector((x, -z, h))
 
 
-def to_blender(x, dz, z=0.0):
-    """Park offsets (x, dz, height) to Blender (x, y, z): the depth axis is flipped, as in park-data.ts."""
-    return (x, -dz, z)
+def tube(mat, points, radius, closed=False, sides=12):
+    """Sweep a circle along points that lie in one plane, with a single skin through the bends."""
+    bm = part(mat)
+    n = len(points)
+    tangents = []
+    for i in range(n):
+        a = points[(i - 1) % n] if closed or i > 0 else points[i]
+        b = points[(i + 1) % n] if closed or i < n - 1 else points[i]
+        tangents.append((b - a).normalized())
+    normal = Vector((0, 0, 0))
+    for i in range(1, n - 1):
+        normal = (points[i] - points[0]).cross(points[i + 1] - points[0])
+        if normal.length > 1e-6:
+            break
+    if normal.length <= 1e-6:
+        normal = tangents[0].orthogonal()
+    normal.normalize()
+    rings = []
+    for p, t in zip(points, tangents):
+        side = t.cross(normal).normalized()
+        rings.append([bm.verts.new(p + radius * (math.cos(a) * normal + math.sin(a) * side))
+                      for a in (2 * math.pi * k / sides for k in range(sides))])
+    for i in range(n if closed else n - 1):
+        r0, r1 = rings[i], rings[(i + 1) % n]
+        for k in range(sides):
+            bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k])).smooth = True
+    if not closed:
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
 
 
-def segment(mat, a, b, radius=0.028):
-    """A straight tube from a to b, both in Blender coordinates."""
-    a, b = Vector(a), Vector(b)
-    tmp = bmesh.new()
-    bmesh.ops.create_cone(tmp, cap_ends=True, segments=8, radius1=radius, radius2=radius, depth=(b - a).length)
-    rot = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
-    matrix = Matrix.Translation((a + b) / 2) @ rot
-    bmesh.ops.transform(tmp, matrix=matrix, verts=tmp.verts)
-    add_mesh(part(mat), tmp)
+def post(x, z, height, radius=0.06):
+    """Upright with a domed cap."""
+    tube('steel', [point(x, z, 0), point(x, z, height - radius)], radius, sides=16)
+    bmesh.ops.create_uvsphere(part('steel'), u_segments=16, v_segments=8, radius=radius,
+                              matrix=Matrix.Translation(point(x, z, height - radius)))
 
 
-def upright(mat, x, dz, height, radius=0.05):
-    segment(mat, to_blender(x, dz), to_blender(x, dz, height), radius)
+def bar(a, b, height):
+    """Horizontal bar between two posts, with the collar that clamps it to each one."""
+    tube('steel', [point(*a, height), point(*b, height)], 0.024)
+    for x, z in (a, b):
+        tube('steel', [point(x, z, height - 0.06), point(x, z, height + 0.06)], 0.075, sides=16)
 
 
-def rail(mat, x1, dz1, x2, dz2, height, radius=0.03):
-    segment(mat, to_blender(x1, dz1, height), to_blender(x2, dz2, height), radius)
+def hoop(a, b, height, radius, bend):
+    """One bent tube: up, across with rounded corners, and down."""
+    a, b = point(*a, 0), point(*b, 0)
+    along, up = (b - a).normalized(), Vector((0, 0, 1))
+    points = [a]
+    for k in range(9):
+        t = math.pi / 2 * k / 8
+        points.append(a + along * bend * (1 - math.cos(t)) + up * (height - bend + bend * math.sin(t)))
+    for k in range(9):
+        t = math.pi / 2 * k / 8
+        points.append(b - along * bend * (1 - math.sin(t)) + up * (height - bend + bend * math.cos(t)))
+    tube('steel', points + [b], radius)
 
 
-def ring(mat, cx, dz, cz, radius=0.15, tube=0.04, steps=24):
-    """A ring in the vertical x-z plane, centred at park offsets (cx, dz) and height cz."""
-    cy = -dz
-    for i in range(steps):
-        a0 = 2 * math.pi * i / steps
-        a1 = 2 * math.pi * (i + 1) / steps
-        p0 = (cx + radius * math.cos(a0), cy, cz + radius * math.sin(a0))
-        p1 = (cx + radius * math.cos(a1), cy, cz + radius * math.sin(a1))
-        segment(mat, p0, p1, tube)
+def box(mat, x, z, h, size):
+    bmesh.ops.create_cube(part(mat), size=1, matrix=Matrix.Translation(point(x, z, h)) @ Matrix.Diagonal((*size, 1)))
 
 
-def box(mat, centre, size):
-    tmp = bmesh.new()
-    bmesh.ops.create_cube(tmp, size=1)
-    bmesh.ops.scale(tmp, vec=size, verts=tmp.verts)
-    bmesh.ops.transform(tmp, matrix=Matrix.Translation(Vector(centre)), verts=tmp.verts)
-    add_mesh(part(mat), tmp)
+# Pad and kerb.
+box('rubber', 0, 0, 0, (7.8, 5.8, 0.08))
+for side in (-1, 1):
+    box('stone', 0, side * 2.95, 0, (8.0, 0.1, 0.12))
+    box('stone', side * 3.95, 0, 0, (0.1, 5.8, 0.12))
 
+# Pull-up bars in an L: low, high, then medium round the corner.
+A, B, C, D = (-1.95, -1.85), (-0.25, -1.85), (1.95, -1.85), (1.95, 0.15)
+for at, height in ((A, 1.4), (B, 2.65), (C, 2.65), (D, 2.45)):
+    post(*at, height)
+bar(A, B, 1.2)
+bar(B, C, 2.45)
+bar(C, D, 2.25)
 
-# Black rubber pad, 8 x 6 m, top surface at 2 cm.
-box('rubber', (0, 0, 0.01), (8.0, 6.0, 0.02))
+# Gymnastic rings on the high bar: small, thick, turned wood, on webbing straps.
+for x in (0.6, 1.1):
+    centre, radius = 1.72, 0.115
+    tube('wood_light', [point(x + radius * math.cos(a), -1.85, centre + radius * math.sin(a))
+                        for a in (2 * math.pi * k / 32 for k in range(32))], 0.03, closed=True)
+    top = 2.48
+    low = centre + radius - 0.03
+    box('bark', x, -1.85, (top + low) / 2, (0.04, 0.06, top - low))
 
-# Row of four posts. The first is short (1.3 m) with a low bar to the second; the rest are 2.3 m.
-posts = [(-3.0, 0.6, 1.3), (-1.0, 0.6, 2.3), (1.5, 0.6, 2.3), (3.0, 0.6, 2.3)]
-for x, dz, h in posts:
-    upright('metal', x, dz, h)
-rail('metal', -3.0, 0.6, -1.0, 0.6, 1.1)     # low bar
-rail('metal', -1.0, 0.6, 1.5, 0.6, 2.3)      # high bar (rings hang here)
-rail('metal', 1.5, 0.6, 3.0, 0.6, 2.3)       # high bar
-
-# Wooden rings (the only wood) on short ropes from the high bar, centre at 1.9 m.
-for x in (-0.3, 0.4):
-    segment('metal', to_blender(x, 0.6, 2.3), to_blender(x, 0.6, 2.12), 0.012)
-    ring('wood', x, 0.6, 1.9)
-
-# Stretch hoops in front of the row: two tall (top at 0.75 m), two low (top at 0.4 m).
-# Each is a U: two legs, and a top bar across the depth.
-for x, top in [(-2.2, 0.75), (-1.4, 0.75), (1.6, 0.4), (2.4, 0.4)]:
-    upright('metal', x, 0.8, top, 0.025)
-    upright('metal', x, 1.6, top, 0.025)
-    rail('metal', x, 0.8, x, 1.6, top, 0.025)
+# Parallel bars, 0.65 m apart, and parallettes.
+for x in (-2.15, -1.5):
+    hoop((x, 0.35), (x, 2.15), 1.15, 0.03, 0.18)
+for z in (1.45, 2.0):
+    hoop((-0.1, z), (1.3, z), 0.35, 0.03, 0.12)
 
 root = bpy.data.objects.new('Park', None)
 bpy.context.collection.objects.link(root)
 for name, bm in parts.items():
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*COLOURS[name], 1)
+    mesh.materials.append(mat)
     obj = bpy.data.objects.new(name, mesh)
-    obj.data.materials.append(material(name))
     bpy.context.collection.objects.link(obj)
     obj.parent = root
 
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=False, export_apply=True)
+bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True)

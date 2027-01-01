@@ -23,11 +23,11 @@ export const RING_SPOTS: Point[] = [[-0.3, 0.6], [0.4, 0.6]];
  */
 export const BARS: [number, number, number, number, number][] = [
   [-3.0, 0.6, -1.0, 0.6, 1.1],
-  // Tall stretch hoops (top at 0.75 m) and low ones (top at 0.4 m), in front of the row.
-  [-2.2, 0.8, -2.2, 1.6, 0.75],
-  [-1.4, 0.8, -1.4, 1.6, 0.75],
-  [1.6, 0.8, 1.6, 1.6, 0.4],
-  [2.4, 0.8, 2.4, 1.6, 0.4],
+  // Tall stretch hoops (top at 0.75 m) and low ones (top at 0.4 m), about 1.2 m in front of the row.
+  [-2.2, 1.8, -2.2, 2.6, 0.75],
+  [-1.4, 1.8, -1.4, 2.6, 0.75],
+  [1.6, 1.8, 1.6, 2.6, 0.4],
+  [2.4, 1.8, 2.4, 2.6, 0.4],
 ];
 
 /** Trees planted by hand around the park, so it hides from the plain view but stays easy to enter. */

@@ -105,9 +105,9 @@ for x in (-0.3, 0.4):
 # Stretch hoops in front of the row: two tall (top at 0.75 m), two low (top at 0.4 m).
 # Each is a U: two legs, and a top bar across the depth.
 for x, top in [(-2.2, 0.75), (-1.4, 0.75), (1.6, 0.4), (2.4, 0.4)]:
-    upright('metal', x, 0.8, top, 0.025)
-    upright('metal', x, 1.6, top, 0.025)
-    rail('metal', x, 0.8, x, 1.6, top, 0.025)
+    upright('metal', x, 1.8, top, 0.025)
+    upright('metal', x, 2.6, top, 0.025)
+    rail('metal', x, 1.8, x, 2.6, top, 0.025)
 
 root = bpy.data.objects.new('Park', None)
 bpy.context.collection.objects.link(root)

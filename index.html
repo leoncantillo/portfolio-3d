@@ -35,14 +35,28 @@
       user-select: text; -webkit-user-select: text; overscroll-behavior: contain; }
     dialog::backdrop { background: #101a12cc; }
     dialog.skills { width: min(94vw, 720px); padding: 0; background: linear-gradient(160deg, #c49a69, #a87a4b); background-image: repeating-linear-gradient(92deg, rgba(70,40,18,.08) 0 2px, transparent 2px 9px), linear-gradient(160deg, #c49a69, #a87a4b); }
-    dialog.skills #skills-body, dialog.skills #tower-body, dialog.skills #lake-body { padding: 34px 30px 30px; color: #3a2413; text-shadow: 0 2px 0 rgba(255,225,180,.55); font: 20px/1.4 Georgia, serif; }
+    dialog.skills #skills-body, dialog.skills #tower-body, dialog.skills #lake-body, dialog.skills #settings-body { padding: 34px 30px 30px; color: #3a2413; text-shadow: 0 2px 0 rgba(255,225,180,.55); font: 20px/1.4 Georgia, serif; }
     dialog.skills h2 { margin: 0 0 14px; font-size: 40px; }
     dialog.skills ul { margin: 0; padding: 0; list-style: none; columns: 2; font-weight: bold; }
     dialog.skills li { padding: 4px 0; font-size: 24px; }
     dialog.skills a { color: #3a2413; }
+    dialog.skills .setting { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 20px; font-weight: bold; }
+    dialog.skills select, dialog.skills input { font: inherit; font-size: 18px; }
     dialog.skills #lake-body p { font-size: 18px; margin: 0 0 12px; } dialog.skills #lake-body ol { margin: 0 0 12px; padding-left: 20px; font-size: 18px; font-weight: normal; list-style: decimal; columns: 1; }
     dialog.skills #lake-body li { font-size: 18px; }
     dialog.skills button { font: inherit; background: #3a2413; color: #f4efe2; border: 0; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+    /* The plaza PC: a modern screen, in the palette's turquoise, over the wood. */
+    dialog.screen { width: min(92vw, 520px); padding: 0; border: 1px solid #83d9ce66; border-radius: 10px; background: #0d1620; color: #d9f4ef; box-shadow: 0 0 0 1px #83d9ce1a, 0 0 42px #83d9ce33; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+    dialog.screen::backdrop { background: rgba(4, 9, 14, .62); }
+    dialog.screen #settings-body { padding: 22px 24px 26px; }
+    dialog.screen h2 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #83d9ce44; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: #83d9ce; font-weight: 600; }
+    dialog.screen h2::before { content: '> '; }
+    dialog.screen .setting { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px dashed #83d9ce22; font-size: 14px; cursor: default; }
+    dialog.screen .setting > span { color: #8fb8b2; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+    dialog.screen select { font: inherit; background: #08111a; color: #d9f4ef; border: 1px solid #83d9ce66; border-radius: 4px; padding: 6px 8px; min-width: 170px; }
+    dialog.screen input[type="range"] { accent-color: #83d9ce; width: 170px; }
+    dialog.screen .setting > span:last-child, dialog.screen .setting > span + span { color: #83d9ce; min-width: 52px; text-align: right; }
+    dialog.screen .close { top: 10px; right: 10px; background: transparent; color: #83d9ce; border: 1px solid #83d9ce66; border-radius: 4px; width: 30px; height: 30px; }
     #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
     #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
     #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }
@@ -81,31 +95,35 @@
   </style>
 </head>
 <body>
-  <div class="hud" id="zone">Cargando…</div>
-  <div class="hud" id="help">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: proyecto</div>
+  <div class="hud" id="zone" data-i18n="loading">Cargando…</div>
+  <div class="hud" id="help" data-i18n="help.keys">WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: proyecto</div>
   <button id="minimap" type="button" aria-label="Abrir el mapa"></button>
   <div id="map" hidden>
     <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa">×</button></div>
   </div>
   <button id="project" type="button" hidden></button>
   <dialog id="skills" class="skills" aria-label="Habilidades">
-    <button class="close" type="button" aria-label="Cerrar">×</button>
+    <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="skills-body"></div>
   </dialog>
   <dialog id="tower" class="skills" aria-label="Contacto">
-    <button class="close" type="button" aria-label="Cerrar">×</button>
+    <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="tower-body"></div>
   </dialog>
+  <dialog id="settings" class="screen" aria-label="Ajustes">
+    <button class="close" type="button" data-i18n-label="close">×</button>
+    <div id="settings-body"></div>
+  </dialog>
   <dialog id="lake" class="skills" aria-label="Sobre mí">
-    <button class="close" type="button" aria-label="Cerrar">×</button>
+    <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="lake-body"></div>
   </dialog>
   <dialog id="ficha" aria-label="Ficha del proyecto">
-    <button class="close" type="button" aria-label="Cerrar la ficha">×</button>
+    <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="ficha-body"></div>
   </dialog>
   <dialog id="viewer" class="viewer" aria-label="Galería del proyecto">
-    <button class="close" type="button" aria-label="Cerrar galería">×</button>
+    <button class="close" type="button" data-i18n-label="close">×</button>
     <button class="arrow prev" type="button" aria-label="Imagen anterior">‹</button>
     <div class="stage"><img alt=""></div>
     <button class="arrow next" type="button" aria-label="Imagen siguiente">›</button>

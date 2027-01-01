@@ -1,0 +1,103 @@
+// Interface languages. Project and skill content comes from the API and stays in Spanish.
+export type Language = 'es' | 'en';
+
+const STRINGS = {
+  es: {
+    'help.keys': 'WASD o flechas: caminar · Shift: correr · Q/E o arrastrar: girar cámara · Rueda o +/-: zoom · M: mapa · Enter: ver',
+    'help.touch': 'Joystick: caminar (a fondo, correr) · Arrastra para girar · Pellizca para acercar',
+    'zone.default': 'Bosque',
+    'zone.plaza': 'La plaza', 'zone.cave': 'La cueva', 'zone.workshop': 'El taller', 'zone.tower': 'La torre', 'zone.lake': 'El lago',
+    'loading': 'Cargando…',
+    'error.world': 'No se pudo cargar el mundo. Revisa la consola.',
+    'prompt.project': 'Ver «{title}» (Enter)',
+    'prompt.skills': 'Ver «{title}» (Enter)',
+    'prompt.contact': 'Ver contacto (Enter)',
+    'prompt.about': 'Ver sobre mí (Enter)',
+    'prompt.settings': 'Ajustes (Enter)',
+    'close': 'Cerrar',
+    'sign.contact': 'Contacto', 'sign.about': 'Sobre mí',
+    'contact.title': 'Contacto', 'contact.copy': 'Copiar', 'contact.copied': '¡Copiado!',
+    'contact.copyFailed': 'No se pudo: selecciona el correo',
+    'contact.mail': 'Correo', 'contact.linkedin': 'LinkedIn', 'contact.github': 'GitHub',
+    'contact.github2': 'GitHub (cuenta secundaria)', 'contact.cv': 'Curriculum',
+    'about.title': 'Sobre mí',
+    'about.text': 'Soy desarrollador backend con más de {years} años de formación y práctica: arquitectura, lógica de negocio, APIs REST y modelado de datos relacionales. También manejo React en el frontend cuando el proyecto lo requiere.',
+    'about.timeline': 'Trayectoria', 'about.cv': 'Ver curriculum',
+    'settings.title': 'Ajustes',
+    'settings.language': 'Idioma',
+    'settings.time': 'Hora del ambiente',
+    'settings.timeAuto': 'Automática (hora actual)',
+    'settings.timeManual': 'Manual',
+    'settings.hour': 'Hora',
+  },
+  en: {
+    'help.keys': 'WASD or arrows: walk · Shift: run · Q/E or drag: turn camera · Wheel or +/-: zoom · M: map · Enter: view',
+    'help.touch': 'Joystick: walk (push fully to run) · Drag to turn · Pinch to zoom',
+    'zone.default': 'Forest',
+    'zone.plaza': 'The plaza', 'zone.cave': 'The cave', 'zone.workshop': 'The workshop', 'zone.tower': 'The tower', 'zone.lake': 'The lake',
+    'loading': 'Loading…',
+    'error.world': 'The world could not load. Check the console.',
+    'prompt.project': 'View «{title}» (Enter)',
+    'prompt.skills': 'View «{title}» (Enter)',
+    'prompt.contact': 'View contact (Enter)',
+    'prompt.about': 'View about me (Enter)',
+    'prompt.settings': 'Settings (Enter)',
+    'close': 'Close',
+    'sign.contact': 'Contact', 'sign.about': 'About me',
+    'contact.title': 'Contact', 'contact.copy': 'Copy', 'contact.copied': 'Copied!',
+    'contact.copyFailed': 'Could not copy: select the address',
+    'contact.mail': 'Email', 'contact.linkedin': 'LinkedIn', 'contact.github': 'GitHub',
+    'contact.github2': 'GitHub (secondary account)', 'contact.cv': 'Resume',
+    'about.title': 'About me',
+    'about.text': 'I am a backend developer with more than {years} years of training and practice: architecture, business logic, REST APIs and relational data modelling. I also work with React on the frontend when a project needs it.',
+    'about.timeline': 'Career timeline', 'about.cv': 'View resume',
+    'settings.title': 'Settings',
+    'settings.language': 'Language',
+    'settings.time': 'Time of day',
+    'settings.timeAuto': 'Automatic (current time)',
+    'settings.timeManual': 'Manual',
+    'settings.hour': 'Hour',
+  },
+} as const;
+
+export type Key = keyof typeof STRINGS.es;
+
+const KEY = 'village.settings';
+
+export function readSettings(): { language: Language; hour: number | null } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return {
+      language: saved.language === 'en' ? 'en' : saved.language === 'es' ? 'es' : navigator.language.startsWith('en') ? 'en' : 'es',
+      hour: typeof saved.hour === 'number' && saved.hour >= 0 && saved.hour < 24 ? saved.hour : null,
+    };
+  } catch {
+    return { language: 'es', hour: null };
+  }
+}
+
+export function writeSettings(settings: { language: Language; hour: number | null }) {
+  localStorage.setItem(KEY, JSON.stringify(settings));
+}
+
+let current: Language = readSettings().language;
+
+export const language = () => current;
+export function setLanguage(next: Language) { current = next; }
+
+/** A string in the current language, with {name} placeholders filled in. */
+export function t(key: Key, values: Record<string, string | number> = {}): string {
+  const text: string = STRINGS[current][key] ?? STRINGS.es[key];
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`));
+}
+
+/** Fills the static page text marked with data-i18n (and aria-label with data-i18n-label). */
+export function translatePage() {
+  document.documentElement.lang = current;
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((element) => {
+    element.textContent = t(element.dataset.i18n as Key);
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((element) => {
+    element.setAttribute('aria-label', t(element.dataset.i18nLabel as Key));
+  });
+}

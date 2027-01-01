@@ -4,6 +4,7 @@ import { litMap, toon } from './toon.ts';
 import { addPostCollider, drawWood, carve } from './wood.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CONTACT_LINKS, EMAIL, TOWER_AT, safeHref } from './tower-data.ts';
+import { t } from './i18n.ts';
 
 /** Board at the foot of the tower. */
 export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
@@ -20,7 +21,7 @@ export function createTowerBoard(scene: THREE.Scene, height: (x: number, z: numb
   drawWood(context, canvas.width, canvas.height);
   context.textAlign = 'center';
   context.font = 'bold 80px Georgia, serif';
-  carve(context, 'Contacto', 256, 170);
+  carve(context, t('sign.contact'), 256, 170);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const signMaterial = litMap(texture);
@@ -50,8 +51,8 @@ async function copyEmail(button: HTMLButtonElement) {
     copied = document.execCommand('copy');
     field.remove();
   }
-  button.textContent = copied ? '¡Copiado!' : 'No se pudo: selecciona el correo';
-  window.setTimeout(() => { button.textContent = 'Copiar'; }, 2500);
+  button.textContent = copied ? t('contact.copied') : t('contact.copyFailed');
+  window.setTimeout(() => { button.textContent = t('contact.copy'); }, 2500);
 }
 
 /** The contact dialog: built with textContent only; the mail address is copied with a button. */
@@ -62,26 +63,26 @@ export function createContactDialog(dialog: HTMLDialogElement, onOpen: () => voi
   return {
     open() {
       const list = document.createElement('ul');
-      CONTACT_LINKS.forEach(({ label, href, copy }) => {
+      CONTACT_LINKS.forEach(({ labelKey, href, copy }) => {
         const item = document.createElement('li');
         const safe = href.startsWith('mailto:') ? href : safeHref(href);
         if (!safe) return;
         const link = document.createElement('a');
         link.href = safe;
-        link.textContent = label;
+        link.textContent = t(labelKey);
         if (!safe.startsWith('mailto:')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
         item.append(link);
         if (copy) {
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = 'Copiar';
+          button.textContent = t('contact.copy');
           button.addEventListener('click', () => { void copyEmail(button); });
           item.append(' ', button);
         }
         list.append(item);
       });
       const title = document.createElement('h2');
-      title.textContent = 'Contacto';
+      title.textContent = t('contact.title');
       body.replaceChildren(title, list);
       onOpen();
       dialog.showModal();

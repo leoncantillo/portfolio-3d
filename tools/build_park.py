@@ -1,6 +1,6 @@
 # blender -b --factory-startup --python tools/build_park.py -- out.glb
-# The calisthenics park: a wooden climbing cage with an open front, parallel bars beside it,
-# two wooden rings hanging from the cage, and a rubber pad. Offsets match src/park-data.ts.
+# The calisthenics park: a metal climbing cage with an open front, parallel bars beside it,
+# two wooden rings hanging from the cage (the only wood), and a rubber pad. Offsets match src/park-data.ts.
 # One named root (Park), with materials named like the other props so the runtime can restyle them.
 import math
 import sys
@@ -79,30 +79,30 @@ def box(mat, centre, size):
 # Rubber pad, 8 x 6 m, top surface at 2 cm.
 box('rubber', (0, 0, 0.01), (8.0, 6.0, 0.02))
 
-# Climbing cage, in wood: posts 2.5 m tall, 2.6 m wide, 2.4 m deep. The front (+y) is open to walk in.
+# Climbing cage, in metal: posts 2.5 m tall, 2.6 m wide, 2.4 m deep. The front (+y) is open to walk in.
 # Rails at 0.9, 1.6 and 2.4 m on the left, right and back; a top frame on all sides.
 cage = [(-3.1, -1.2), (-3.1, 1.2), (-0.5, -1.2), (-0.5, 1.2)]
 for x, y in cage:
-    upright('wood', x, y, 2.5, 0.07)
+    upright('metal', x, y, 2.5, 0.07)
 for z in (0.9, 1.6, 2.4):
-    segment('wood', (-3.1, -1.2, z), (-3.1, 1.2, z), 0.05)   # left side
-    segment('wood', (-0.5, -1.2, z), (-0.5, 1.2, z), 0.05)   # right side
-    segment('wood', (-3.1, -1.2, z), (-0.5, -1.2, z), 0.05)  # back
+    segment('metal', (-3.1, -1.2, z), (-3.1, 1.2, z), 0.05)   # left side
+    segment('metal', (-0.5, -1.2, z), (-0.5, 1.2, z), 0.05)   # right side
+    segment('metal', (-3.1, -1.2, z), (-0.5, -1.2, z), 0.05)  # back
 # Top frame across the open front too.
-segment('wood', (-3.1, 1.2, 2.4), (-0.5, 1.2, 2.4), 0.05)
+segment('metal', (-3.1, 1.2, 2.4), (-0.5, 1.2, 2.4), 0.05)
 # Cross bar under the top, across the cage, where the rings hang.
-segment('wood', (-1.8, -1.2, 2.4), (-1.8, 1.2, 2.4), 0.05)
+segment('metal', (-1.8, -1.2, 2.4), (-1.8, 1.2, 2.4), 0.05)
 
-# Wooden rings hang from the cross bar on short ropes, centre at 1.9 m.
+# Wooden rings (the only wood) hang from the cross bar on short ropes, centre at 1.9 m.
 for y in (-0.4, 0.4):
     segment('metal', (-1.8, y, 2.4), (-1.8, y, 2.18), 0.012)
     ring('wood', -1.8, y, 1.9, radius=0.15, tube=0.04)
 
-# Parallel bars beside the cage: four wooden posts, two bars 1.2 m high between them.
+# Parallel bars beside the cage: four metal posts, two bars 1.2 m high between them.
 for x, y in [(0.9, -1.0), (0.9, 1.0), (1.9, -1.0), (1.9, 1.0)]:
-    upright('wood', x, y, 1.2, 0.06)
+    upright('metal', x, y, 1.2, 0.06)
 for x in (0.9, 1.9):
-    segment('wood', (x, -1.0, 1.2), (x, 1.0, 1.2), 0.045)
+    segment('metal', (x, -1.0, 1.2), (x, 1.0, 1.2), 0.045)
 
 root = bpy.data.objects.new('Park', None)
 bpy.context.collection.objects.link(root)

@@ -231,6 +231,7 @@ async function start() {
       updatePlaza(delta);
       cave.update(delta);
       updateDock(delta);
+      stands.update(delta);
       draw();
       return;
     }
@@ -344,6 +345,7 @@ async function start() {
     updatePlaza(delta);
     cave.update(delta);
     updateDock(delta);
+    stands.update(delta);
     draw();
   });
 }

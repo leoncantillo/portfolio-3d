@@ -67,6 +67,6 @@ export const PLACES: { id: string; name: string; pose: Pose }[] = [
     const ground = height(x, z);
     return { id, name, pose: poseLookingAt(clampAt([x, ground + radius * 1.1, z + radius * 1.5]), [x, ground, z]) };
   }),
-  { id: 'park', name: 'El parque', pose: poseLookingAt(clampAt([-31.5, 4.6, 34]), [PARK_AT[0], 1, PARK_AT[1]]) },
+  { id: 'park', name: 'El parque', pose: poseLookingAt(clampAt([23, 4.6, 24]), [PARK_AT[0], 1, PARK_AT[1]]) },
   { id: 'top', name: 'Todo el valle', pose: { at: [0, 135, 0], yaw: 0, pitch: LOWEST } },
 ];

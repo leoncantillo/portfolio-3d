@@ -1,38 +1,45 @@
 // Pure map geometry (metres, +x east, +z south): no three.js, so tests can import it.
 
 export type Point = readonly [number, number];
-import { massif, mountain, nearestSample, WATER_LEVEL } from './mountain.ts';
-export { WATER_LEVEL };
+import { BACK_TRAIL, CAVE_TRAIL, WATER_LEVEL, WORLD_RADIUS, inStream, mountain, trail, YARD } from './mountain.ts';
+import { toLocal } from './cave-data.ts';
+export { WATER_LEVEL, WORLD_RADIUS };
 export interface Zone { id: string; name: string; at: Point; radius: number }
 
+// In the order a visitor should meet them: projects, skills, about, contact.
 export const ZONES: Zone[] = [
   { id: 'plaza', name: 'La plaza', at: [0, 0], radius: 9 },
-  { id: 'cave', name: 'La cueva', at: [-23, -18], radius: 9 },
-  { id: 'workshop', name: 'El taller', at: [31, -2], radius: 10 },
-  { id: 'tower', name: 'La torre', at: [2, -35], radius: 9 },
-  { id: 'lake', name: 'El lago', at: [0, 31], radius: 15 },
+  { id: 'workshop', name: 'El taller', at: [0, -31], radius: 10 },
+  { id: 'cave', name: 'La cueva', at: [-44, -40], radius: 16 },
+  { id: 'refuge', name: 'El refugio', at: [31, -2], radius: 9 },
+  { id: 'dock', name: 'El muelle', at: [0, 38], radius: 10 },
 ];
+
+const flatTrail = (knots: [number, number, number][]): Point[] => knots.map(([x, z]) => [x, z]);
 
 export const PATHS: Point[][] = [
-  [[0, 0], [-10, -6], [-18, -14], [-24, -18]],
-  [[0, 0], [14, 2], [27, 0]],
-  [[0, 0], [-3, -12], [5, -22], [2, -31]],
-  [[0, 0], [0, 10], [0, 19]],
-  [[27, 2], [22, 18], [12, 19.5], [0, 19]],
+  flatTrail(CAVE_TRAIL),
+  [[0, 0], [0, -10], [0, -30]],
+  flatTrail(BACK_TRAIL),
+  [[0, 0], [14, 2], [28, 0]],
+  [[0, 0], [0, 10], [0, 28]],
+  [[28, 0], [21, 10], [13, 21.5], [3, 22], [0, 26]],
 ];
 
-export const RIVER: Point[] = [[-36, -10], [-22, 5], [-10, 15], [4, 16], [5, 24]];
-export const LAKE = { at: [0, 31] as Point, radius: 11 };
+export const RIVER: Point[] = [[-36, -10], [-22, 5], [-10, 15], [4, 18], [8, 25], [9, 34]];
+/** Where the land ends in the south. */
+export const shore = (x: number) => 30 + Math.sin(x * 0.13) * 2 + Math.sin(x * 0.31) * 0.8;
 /** Wooden decks: the only places where León can stand over water. */
-export const BRIDGE = { at: [0, 15.6] as Point, halfX: 1.8, halfZ: 3.6 };
-export const FOOTBRIDGE = { at: [4.6, 19.2] as Point, halfX: 3.2, halfZ: 1.4 };
-export const DOCK = { at: [0, 23.5] as Point, halfX: 1.4, halfZ: 4.8 };
-export const DECKS = [BRIDGE, FOOTBRIDGE, DOCK];
+export const BRIDGE = { at: [0, 16.6] as Point, halfX: 1.8, halfZ: 3.8 };
+export const FOOTBRIDGE = { at: [7, 22] as Point, halfX: 4, halfZ: 1.4 };
+export const TRAIL_BRIDGE = { at: [-36, -19] as Point, halfX: 2.6, halfZ: 1.6 };
+export const DOCK = { at: [0, 35] as Point, halfX: 1.4, halfZ: 8 };
+export const DOCK_END = { at: [0, 42.5] as Point, halfX: 3.2, halfZ: 2.2 };
+export const DECKS = [BRIDGE, FOOTBRIDGE, TRAIL_BRIDGE, DOCK, DOCK_END];
 export const RIVER_HALF_WIDTH = 2;
-export const WORLD_RADIUS = 46;
 /** The drawn ground: a square grid this wide, in this many cells a side. */
-export const GROUND_SIZE = (WORLD_RADIUS + 16) * 2;
-export const GROUND_CELLS = 160;
+export const GROUND_CELLS = 216;
+export const GROUND_SIZE = (124 / 160) * GROUND_CELLS;
 export const DECK_TOP = 0.03;
 
 export function distanceToLine(x: number, z: number, line: Point[]): number {
@@ -52,17 +59,16 @@ const smooth = (from: number, to: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** How far (x, z) is from river water or the sea; negative means in it. */
 const waterDistance = (x: number, z: number) =>
-  Math.min(
-    distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH,
-    Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) - LAKE.radius,
-  );
+  Math.min(distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH, shore(x) - z);
 
 export function height(x: number, z: number): number {
-  const hill = 6 * (1 - smooth(5, 24, Math.hypot(x - 2, z + 35)));
-  const mountains = 14 * smooth(WORLD_RADIUS - 2, WORLD_RADIUS + 14, Math.hypot(x, z));
-  const bed = -1.2 * (1 - smooth(-1, 1.5, waterDistance(x, z)));
-  return hill + Math.max(mountains, mountain(x, z)) + bed;
+  // The workshop stands on a gentle rise, straight ahead of whoever arrives.
+  const rise = 2 * (1 - smooth(8, 20, Math.hypot(x, z + 35)));
+  const river = -1.2 * (1 - smooth(-1, 1.5, distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH));
+  const sea = -1.6 * smooth(-1.5, 2, z - shore(x));
+  return rise + mountain(x, z) + Math.min(river, sea);
 }
 
 /** Height of the drawn ground: the grid's triangle under (x, z), split as THREE.PlaneGeometry does. */
@@ -86,19 +92,18 @@ const onDeck = (x: number, z: number) => DECKS.some((deck) => inside(x, z, deck)
 export const groundHeight = (x: number, z: number) =>
   onDeck(x, z) ? Math.max(height(x, z), DECK_TOP) : height(x, z);
 
-/** Water off the decks, or past the valley's border. */
+/** River, stream or sea, away from the decks. The terrain dips under the surface this far out. */
 export const isOpenWater = (x: number, z: number) =>
-  Math.hypot(x, z) > WORLD_RADIUS || (!onDeck(x, z) && waterDistance(x, z) < 0.6);
+  !onDeck(x, z) && (waterDistance(x, z) < 0.6 || inStream(x, z));
 
-/** Where León cannot step: water and the valley border. */
+/** Where León cannot step: water, the mountain's flanks and the valley border. */
 export function isBlocked(x: number, z: number): boolean {
-  if (Math.hypot(x, z) > WORLD_RADIUS) return true;
   if (onDeck(x, z)) return false;
-  // The cave's mountain is not climbed, and its stream is not waded.
-  if (massif(x, z) > 0.5) return true;
-  if (x < -33 && z < -9 && nearestSample(x, z).distance < 1.4) return true;
-  // The terrain dips below the water surface this far out from the bank.
-  return waterDistance(x, z) < 0.6;
+  if (isOpenWater(x, z)) return true;
+  // The trails and the clearing are walked however high they climb.
+  const [lx, lz] = toLocal(x, z);
+  if (trail(x, z)[0] < 3.2 || (lz > -0.3 && Math.abs(lx) < 12 && Math.hypot(x - YARD[0], z - YARD[1]) < 6.5)) return false;
+  return Math.hypot(x, z) > WORLD_RADIUS || mountain(x, z) > 1.2;
 }
 
 export const zoneAt = (x: number, z: number): Zone | undefined =>

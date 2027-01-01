@@ -2,15 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BARS, PARK_AT, PARK_HALF, PARK_POSTS, PARK_TREES, nearPark } from '../src/park-data.ts';
 import { PLAZA } from '../src/layout.ts';
-import { isBlocked, distanceToLine, height, PATHS, LAKE, RIVER } from '../src/world.ts';
+import { isBlocked, distanceToLine, height, PATHS, RIVER, ZONES, shore } from '../src/world.ts';
 
-test('the park stands on dry open ground, away from the river, the lake and the paths', () => {
+test('the park stands on dry open ground, away from the river, the sea and the paths', () => {
   const [cx, cz] = PARK_AT;
   for (let dx = -PARK_HALF.x; dx <= PARK_HALF.x; dx += 1) for (let dz = -PARK_HALF.z; dz <= PARK_HALF.z; dz += 1) {
     const x = cx + dx, z = cz + dz;
     assert.ok(!isBlocked(x, z), `blocked at ${x}, ${z}`);
     assert.ok(Math.abs(height(x, z)) < 0.03, `ground pokes through the pad at ${x}, ${z}`);
-    assert.ok(Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) > LAKE.radius + 1, `in the water at ${x}, ${z}`);
+    assert.ok(shore(x) - z > 4, `in the sea at ${x}, ${z}`);
     assert.ok(distanceToLine(x, z, RIVER) > 6, `too close to the river at ${x}, ${z}`);
     for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > 2, `on a path at ${x}, ${z}`);
   }
@@ -51,4 +51,9 @@ test('the map board stands beside the pad, clear of trees and lanterns', () => {
   const around = [...PARK_TREES.map(([dx, dz]) => [PARK_AT[0] + dx, PARK_AT[1] + dz]),
     ...PLAZA.filter(({ model }) => model === 'Lantern').map(({ at }) => at)];
   for (const [ox, oz] of around) assert.ok(Math.hypot(ox - x, oz - z) > 2.4, `too close to ${ox}, ${oz}`);
+});
+
+test('the park is a short walk from the refuge: hobbies are part of who he is', () => {
+  const refuge = ZONES.find((zone) => zone.id === 'refuge')!;
+  assert.ok(Math.hypot(PARK_AT[0] - refuge.at[0], PARK_AT[1] - refuge.at[1]) < 22);
 });

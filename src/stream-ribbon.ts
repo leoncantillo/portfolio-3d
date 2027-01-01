@@ -12,7 +12,7 @@ export const STREAM_RIBBON: RibbonRow[] = STREAM_SAMPLES.map((sample, i) => {
   const [sx, sz] = [(-(after.z - before.z) / length) * half, ((after.x - before.x) / length) * half];
   return {
     along: sample.along,
-    steep: Math.min(1, Math.max(0, (before.level - after.level) / length - 0.35)),
+    steep: Math.min(0.85, Math.max(0, (before.level - after.level) / length - 0.4)),
     points: [1, 0, -1].map((side): [number, number, number] => {
       const x = sample.x + sx * side;
       const z = sample.z + sz * side;

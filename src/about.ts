@@ -5,11 +5,11 @@ import { addPostCollider, drawWood, carve } from './wood.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { safeHref, type Project } from './project-data.ts';
 import { CV_URL } from './site-links.ts';
-import { LAKE_BOARD_AT, timeline, yearsOfPractice } from './lake-data.ts';
+import { ABOUT_AT, timeline, yearsOfPractice } from './about-data.ts';
 import { t } from './i18n.ts';
 
-export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
-  const [x, z] = LAKE_BOARD_AT;
+export function createAboutBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
+  const [x, z] = ABOUT_AT;
   const group = new THREE.Group();
   group.position.set(x, height(x, z), z);
   group.rotation.y = Math.atan2(-x, -z);
@@ -35,7 +35,7 @@ export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: numbe
   scene.add(group);
 }
 
-export function createLakeDialog(dialog: HTMLDialogElement, onOpen: () => void) {
+export function createAboutDialog(dialog: HTMLDialogElement, onOpen: () => void) {
   const body = dialog.querySelector<HTMLElement>('#lake-body')!;
   dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });

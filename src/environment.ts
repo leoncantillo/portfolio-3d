@@ -72,7 +72,7 @@ export function createEnvironment(scene: THREE.Scene, shadowSize: number, lamps:
       // Moving in whole texels keeps shadow edges from shimmering.
       const x = Math.round(at.x / texel) * texel;
       const z = Math.round(at.z / texel) * texel;
-      sun.target.position.set(x, 0, z);
+      sun.target.position.set(x, at.y, z);
       sun.position.copy(sun.target.position).addScaledVector(SUN, 40);
       if (!fireflies.visible) return;
       for (let i = 0; i < fireflies.count; i++) {

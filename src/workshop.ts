@@ -8,7 +8,7 @@ import { propMaterials } from './toon.ts';
 import { height } from './world.ts';
 
 /** Where the shed stands; its footprint is about 6.4 × 6.4 m. */
-export const SHED = { at: [35, -5] as const, half: 3.2 };
+export const SHED = { at: [0, -40] as const, half: 3.2 };
 
 export interface Workshop {
   /** A fresh copy of the figure for a project slug, or null if it has none. */
@@ -29,7 +29,7 @@ export async function loadWorkshop(scene: THREE.Scene, physics: RAPIER.World, ra
   const shed = library.getObjectByName('Workshop')!.clone();
   shed.position.set(x, height(x, z), z);
   // Its open side faces the plaza, like the stands.
-  shed.rotation.y = Math.atan2(-x, -z);
+  shed.rotation.y = Math.atan2(-x, -z) + Math.PI;
   scene.add(shed);
   physics.createCollider(rapier.ColliderDesc.cuboid(SHED.half, 2, SHED.half)
     .setTranslation(x, height(x, z) + 2, z));

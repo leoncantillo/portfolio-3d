@@ -11,7 +11,7 @@ import { litMap, propMaterials, seeThrough, toon } from './toon.ts';
 import { ZONES, height, nearestPathPoint, type Point } from './world.ts';
 
 export interface Tree { at: Point; scale: number; turn: number; kind: number }
-const FOREST = ['Pine', 'Oak', 'Birch'];
+const FOREST = ['Pine', 'Oak', 'Birch', 'Bush'];
 
 function sign(text: string) {
   const canvas = document.createElement('canvas');
@@ -91,7 +91,8 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
   const place = new THREE.Object3D();
   FOREST.forEach((name, kind) => {
     const trees = forest.filter((tree) => tree.kind === kind);
-    for (const part of [model(name)!, model(`${name}Crown`)!]) {
+    for (const part of [model(name)!, model(`${name}Crown`)]) {
+      if (!part) continue;
       part.updateMatrixWorld(true);
       part.traverse((object) => {
         const mesh = object as THREE.Mesh;

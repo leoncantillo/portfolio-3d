@@ -2,9 +2,10 @@
 // mouth, z out of the cave towards the visitor; tools/build_cave.py uses the same numbers.
 import type { Point } from './world.ts';
 
-/** Centre of the mouth on the ground; the cave faces the plaza. */
-export const CAVE_AT: Point = [-25, -20];
-export const CAVE_TURN = Math.atan2(25, 20);
+/** Centre of the mouth on the ground. */
+export const CAVE_AT: Point = [-38, -40];
+/** It faces west, away from the village, so the walk round the spur reveals it. */
+export const CAVE_TURN = -Math.PI / 2;
 
 export function toWorld(x: number, z: number): Point {
   const sin = Math.sin(CAVE_TURN);

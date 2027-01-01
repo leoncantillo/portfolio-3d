@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawnHeight } from '../src/world.ts';
 import { toWorld } from '../src/cave-data.ts';
+import { CAVE_FLOOR } from '../src/mountain.ts';
 import { STREAM_RIBBON } from '../src/stream-ribbon.ts';
 
 /** Height of the drawn triangle under (x, z), split as THREE.PlaneGeometry splits its cells. */
 test('no earth pokes into the vestibule behind the door', () => {
   for (let x = -2; x <= 2; x += 0.1) {
     for (let z = -1.5; z <= 0; z += 0.1) {
-      const ground = drawnHeight(...toWorld(x, z));
+      const ground = drawnHeight(...toWorld(x, z)) - CAVE_FLOOR;
       assert.ok(ground < 0.05, `earth ${ground.toFixed(2)} m high at local ${x.toFixed(1)}, ${z.toFixed(1)}`);
     }
   }

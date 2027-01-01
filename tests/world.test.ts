@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DECK_TOP, DOCK, LAKE, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
+import { DECK_TOP, DOCK, DOCK_END, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
 import { PLAZA } from '../src/layout.ts';
 import { createTrail } from '../src/trail.ts';
 import { readStick } from '../src/stick.ts';
@@ -24,13 +24,13 @@ test('paths reach all five zones', () => {
 });
 
 test('water and the valley border block', () => {
-  assert.equal(isBlocked(...LAKE.at), true);
+  assert.equal(isBlocked(0, 60), true); // the open sea
   assert.equal(isBlocked(60, 0), true);
-  assert.equal(isBlocked(-10, 15), true);
+  assert.equal(isBlocked(-10, 15), true); // the river
 });
 
-test('the dock is reachable straight from the plaza', () => {
-  for (let z = 0; z <= DOCK.at[1] + DOCK.halfZ; z += 0.1) assert.equal(isBlocked(0, z), false, `blocked at z=${z.toFixed(1)}`);
+test('the dock is reachable straight from the plaza, out over the sea', () => {
+  for (let z = 0; z <= DOCK_END.at[1]; z += 0.1) assert.equal(isBlocked(0, z), false, `blocked at z=${z.toFixed(1)}`);
   assert.equal(isBlocked(DOCK.halfX + 0.5, DOCK.at[1]), true);
 });
 
@@ -42,7 +42,7 @@ test('León can never stand below the water surface', () => {
   }
 });
 
-test('on the dock León stands on the planks, not on the lake bed', () => {
+test('on the dock León stands on the planks, not on the sea bed', () => {
   assert.ok(height(...DOCK.at) < WATER_LEVEL);
   assert.equal(groundHeight(...DOCK.at), DECK_TOP);
 });
@@ -78,7 +78,7 @@ test('every zone falls inside the plaza map, north up', () => {
 });
 
 test('the position marker never leaves the map', () => {
-  for (const [x, z] of [[-46, -46], [46, 46]]) {
+  for (const [x, z] of [[-66, -66], [46, 46]]) {
     for (const value of toPercent(x, z)) assert.ok(value >= 3 && value <= 97);
   }
 });

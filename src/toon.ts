@@ -12,8 +12,8 @@ export const nightAmount = uniform(0);
 export const tint = uniform(new THREE.Vector3(1, 1, 1));
 
 // Light pools under the lamps, painted once: each lamp lights about 2 m around it.
-const POOL = 128;
-const POOL_EXTENT = 96; // metres covered, centred on the plaza
+const POOL = 192;
+const POOL_EXTENT = 144; // metres covered, centred on the plaza
 const pools = new THREE.DataTexture(new Uint8Array(POOL * POOL * 4), POOL, POOL, THREE.RGBAFormat);
 pools.magFilter = pools.minFilter = THREE.LinearFilter;
 const LAMP_COLOR = vec3(1, 0.72, 0.4);

@@ -1,11 +1,11 @@
-// The calisthenics park, in the woods west of the lake: a surprise for whoever explores. No sign, no prompt.
+// The calisthenics park, in the woods below the refuge: a surprise for whoever explores. No sign, no prompt.
 // Pure data so Node can test it. tools/build_park.py models the same numbers.
 // Layout taken from the reference photo: pull-up bars in an L (low, high, medium), a pair of
 // parallel bars in front of the low end, and a pair of parallettes in front of the corner.
 import type { Point } from './world.ts';
 
 /** Centre of the park, where the ground is flat under the whole pad. */
-export const PARK_AT: Point = [-27, 28];
+export const PARK_AT: Point = [29, 17];
 
 /** Half the rubber pad, metres. Trees keep out of this area plus a margin. */
 export const PARK_HALF = { x: 4, z: 3 };

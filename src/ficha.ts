@@ -1,5 +1,5 @@
 // The project sheet: a modal dialog built with textContent only, so project data is never HTML.
-import { MEDIA_BASE, safeHref, type Project } from './projects.ts';
+import { MEDIA_BASE, englishText, safeHref, type Project } from './projects.ts';
 import { createCarousel } from './gallery.ts';
 import { language, t } from './i18n.ts';
 
@@ -31,7 +31,7 @@ export function createFicha(dialog: HTMLDialogElement, prompt: HTMLButtonElement
     cover.alt = project.featured.alt ?? '';
     cover.className = 'cover';
     body.append(cover, text('h2', project.title), text('p', `${project.completed_at} · ${project.role}`, 'meta'));
-    if (language() !== 'es') body.append(text('p', t('project.language'), 'meta'));
+    if (language() === 'en' && !englishText(project)) body.append(text('p', t('project.language'), 'meta'));
     body.append(text('p', project.brief_description, 'lead'), text('p', project.complete_description));
     if (project.architecture) body.append(text('p', project.architecture));
     if (project.impact) body.append(text('p', project.impact));

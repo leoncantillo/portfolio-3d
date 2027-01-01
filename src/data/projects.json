@@ -92,7 +92,42 @@
         "Un contrato uniforme de respuestas y códigos HTTP simplifica el gateway y sus clientes."
       ],
       "links": [],
-      "completed_at": "2025-11"
+      "completed_at": "2025-11",
+      "translations": {
+        "en": {
+          "title": "VitaLink",
+          "brief_description": "Microservices architecture for fundraising campaigns that support patients with high-cost illnesses: requirements, design and a partial backend prototype.",
+          "complete_description": "VitaLink is an academic Software Architecture project (Universidad del Magdalena). It proposes a platform where patients from Santa Marta and their families can create support campaigns, validated by healthcare organizations. Its participants are patients, relatives, donors, healthcare organizations and administrators. We specified 24 functional and 11 non-functional requirements, designed the architecture and built a partial backend prototype: it is not a finished product. The images state whether they belong to the design or to the prototype.",
+          "role": "Backend Developer · Authentication service · Team project with 5 people",
+          "architecture": "Java microservices behind an API Gateway, with servlets on Tomcat and PostgreSQL; each service is organized in layers (controller, service and persistence). The design also includes a React client, a notification service and one database per service. The prototype has nine services, several of them share a database, and notifications were not implemented.",
+          "impact": "An academic exercise from start to finish, from the requirements to a runnable prototype, which makes it possible to compare the design decisions with their implementation.",
+          "challenges": [
+            "Dividing the domain into services and exposing them through a single entry point.",
+            "Composing responses: the gateway replaces identifiers with the data another service provides.",
+            "Keeping the design and what was built consistent: medical validation exists as a service, but donations do not depend on it yet."
+          ],
+          "learnings": [
+            "Splitting into services is not enough: sharing databases keeps them coupled.",
+            "Security is designed from the start: today I would use bcrypt or Argon2 for passwords, session tokens and access control in the gateway.",
+            "Critical business rules need tests that confirm they hold across services.",
+            "A uniform contract for responses and HTTP codes simplifies the gateway and its clients."
+          ],
+          "featured_alt": "VitaLink: React, API Gateway, microservices and PostgreSQL",
+          "gallery_alts": [
+            "Design: deployment diagram",
+            "Design: packages of the authentication service",
+            "Design: class diagram",
+            "Design: logical entity-relationship model",
+            "Design: home page mockup",
+            "Design: sign-up mockup",
+            "Prototype: sign-up and login through the API Gateway",
+            "Prototype: creating a campaign",
+            "Prototype: recording a donation",
+            "Prototype: the gateway combines the responses of two services"
+          ],
+          "link_labels": []
+        }
+      }
     },
     {
       "id": 3,
@@ -170,7 +205,38 @@
           "icon": "fa-solid fa-pager"
         }
       ],
-      "completed_at": "2025-08"
+      "completed_at": "2025-08",
+      "translations": {
+        "en": {
+          "title": "3D Solar System",
+          "brief_description": "Interactive web application that represents the solar system in 3D, where you can explore the planets through smooth animations and a realistic view of space.",
+          "complete_description": "3D Solar System is a web application built with React and Three.js that simulates the behavior and layout of the planets of the solar system in a three-dimensional environment. The project focuses on an immersive visual experience: users can watch the orbits, rotations and relative scales of the planets, and interact with the scene by scrolling, zooming and selecting objects. The architecture prioritizes performance and rendering optimization, so that it runs smoothly even on devices with limited resources.",
+          "role": "Frontend Developer",
+          "architecture": "Monolith",
+          "impact": "The project showed that complex 3D graphics can be integrated into modern web applications, improving the user experience and serving as a base for future educational and interactive work.",
+          "challenges": [
+            "Synchronizing the orbital and rotational animations of all the planets to keep the scene visually consistent.",
+            "Optimizing 3D rendering to use fewer resources and improve performance.",
+            "Managing the life cycle of 3D objects correctly inside a React environment."
+          ],
+          "learnings": [
+            "Rendering and manipulating 3D text.",
+            "Creating and managing 3D objects with Three.js.",
+            "Event-based animation and control of the visual state.",
+            "Optimizing 3D scenes for web applications."
+          ],
+          "featured_alt": "3D Solar System",
+          "gallery_alts": [
+            "View focused on Mercury",
+            "View focused on Jupiter",
+            "3D text"
+          ],
+          "link_labels": [
+            "Repository",
+            "Demo"
+          ]
+        }
+      }
     },
     {
       "id": 5,
@@ -270,7 +336,44 @@
           "icon": "fa-brands fa-github"
         }
       ],
-      "completed_at": "2025-05"
+      "completed_at": "2025-05",
+      "translations": {
+        "en": {
+          "title": "SGPM · Parking Management System",
+          "brief_description": "REST API built with Spring Boot to manage parking lots, users, reservations and access control with JWT authentication.",
+          "complete_description": "SGPM (Sistema de Gestión de Parqueaderos, Parking Management System) is an academic project built with Spring Boot in a layered architecture. The application exposes a REST API to manage users, motorcycles, parking spaces, reservations, entry records and penalties. It implements authentication and authorization with JWT and Spring Security, persistence with Spring Data JPA on PostgreSQL, and a design based on related entities. Although there is room for improvement and some aspects could be optimized, it meets its goals and is a solid base for future iterations.",
+          "role": "Backend Developer",
+          "architecture": "Layered architecture (Controller · Service · Repository · Entity)",
+          "impact": "The project has strengthened my knowledge of backend development with Spring Boot, relational database modeling, JWT security and solving problems with JPA and Hibernate. Its main features already work, and it continues to evolve with improvements in architecture, validation and functional coverage.",
+          "challenges": [
+            "Designing a relational model with multiple entities and relationships.",
+            "Implementing authentication and authorization with JWT and Spring Security.",
+            "Managing reservations and the availability of parking spaces.",
+            "Modeling JPA relationships correctly (OneToMany, ManyToMany and inheritance).",
+            "Containerizing the database with Docker to make development easier."
+          ],
+          "learnings": [
+            "Designing REST APIs with Spring Boot.",
+            "Authentication and authorization with Spring Security and JWT.",
+            "Data persistence with Spring Data JPA and Hibernate.",
+            "Modeling complex relationships in PostgreSQL.",
+            "Using Docker for the development environment.",
+            "Debugging and solving ORM and database problems."
+          ],
+          "featured_alt": "SGPM · Parking Management System",
+          "gallery_alts": [
+            "API test: login endpoint",
+            "API test: signup endpoint",
+            "API test: reservations endpoint",
+            "API test: users endpoint",
+            "API test: motorcycles endpoint",
+            "API test: parking spaces endpoint"
+          ],
+          "link_labels": [
+            "Repository"
+          ]
+        }
+      }
     },
     {
       "id": 4,
@@ -399,7 +502,53 @@
           "icon": "fa-brands fa-github"
         }
       ],
-      "completed_at": "2025-02"
+      "completed_at": "2025-02",
+      "translations": {
+        "en": {
+          "title": "First Node REST API",
+          "brief_description": "First REST API built with Node.js, Express and PostgreSQL, using a modular architecture and reusable CRUD operations.",
+          "complete_description": "First Node REST API is a personal learning project, built to understand REST API development with Node.js and Express. The application implements two resources (users and clients) in a layered architecture that separates routes, controllers and data access. Data is stored in PostgreSQL through parameterized SQL queries with the pg package, while Docker Compose makes it easy to create the development environment. The project includes a reusable data access layer for CRUD operations, centralized response handling and error management, and it served as a base for later backend projects.",
+          "role": "Backend Developer",
+          "architecture": "REST API · Layered Architecture (Routes · Controllers · Data Access)",
+          "impact": "This project marked my move into backend development with Node.js and Express. It helped me understand the structure of a REST API, how to organize code by responsibility and how to integrate PostgreSQL in a modern development environment.",
+          "challenges": [
+            "Designing a modular architecture that separates routes, controllers and data access.",
+            "Building a data access layer that several entities can reuse.",
+            "Implementing CRUD operations with parameterized SQL queries.",
+            "Handling errors and responses in one central place.",
+            "Setting up a reproducible development environment with Docker Compose and PostgreSQL."
+          ],
+          "learnings": [
+            "Developing REST APIs with Node.js and Express.",
+            "Organizing backend projects with a layered architecture.",
+            "Connecting Express to PostgreSQL with the pg package.",
+            "Designing reusable components for CRUD operations.",
+            "Implementing centralized response and error handling.",
+            "Using Docker Compose to create consistent development environments.",
+            "Configuring Node.js projects with ES Modules."
+          ],
+          "featured_alt": "First Node REST API · Modular architecture with Node.js and Express",
+          "gallery_alts": [
+            "API test (GET): clients endpoint",
+            "API test (GET): clients endpoint with ID",
+            "API test (GET): clients endpoint, ID not found",
+            "API test (POST): clients endpoint",
+            "API test (POST/update): clients endpoint",
+            "API test (DELETE): clients endpoint",
+            "API test (GET): users endpoint",
+            "API test (GET): users endpoint",
+            "API test (GET): users endpoint, ID not found",
+            "API test (POST): users endpoint",
+            "API test (POST): users endpoint, successful registration",
+            "API test (POST): users endpoint, incomplete data",
+            "API test (DELETE): users endpoint",
+            "API test (DELETE): users endpoint, ID not found"
+          ],
+          "link_labels": [
+            "API repository"
+          ]
+        }
+      }
     },
     {
       "id": 2,
@@ -509,7 +658,46 @@
           "icon": "fa-brands fa-github"
         }
       ],
-      "completed_at": "2024-11"
+      "completed_at": "2024-11",
+      "translations": {
+        "en": {
+          "title": "ReservasUno · Flight booking system",
+          "brief_description": "Web platform and REST API for managing flights and bookings, with authentication and a complete search and selection flow.",
+          "complete_description": "ReservasUno is an academic flight booking system where users can search for flights, choose routes, manage bookings and look up related information. The project connects a web frontend to a REST API built with Spring Boot, with JWT-based authentication, data transfer through DTOs and persistence in PostgreSQL. It was built as a learning project focused on backend architecture and first good practices.",
+          "role": "Backend Developer",
+          "architecture": "Layered monolithic architecture (Controller · Service · Repository)",
+          "impact": "A solid base project for understanding REST API development with Spring Boot, bringing together security, persistence and communication with a working frontend.",
+          "challenges": [
+            "Designing the data model for flights, bookings and passengers",
+            "Implementing authentication and authorization with JWT",
+            "Integrating the frontend with the REST API",
+            "Mapping entities to data transfer structures"
+          ],
+          "learnings": [
+            "Layered architecture with Spring Boot",
+            "REST API design",
+            "Dependency management with Maven",
+            "Authentication and roles with JWT",
+            "Data persistence with JPA and PostgreSQL",
+            "Entity mapping with MapStruct",
+            "First good practices in backend development"
+          ],
+          "featured_alt": "ReservasUno",
+          "gallery_alts": [
+            "API test: login endpoint",
+            "API test (GET): flights endpoint",
+            "Search test in the graphical interface",
+            "Search results in the graphical interface",
+            "Available flights",
+            "Flight search by customer ID number",
+            "Login interface"
+          ],
+          "link_labels": [
+            "Server repository",
+            "Client repository"
+          ]
+        }
+      }
     },
     {
       "id": 1,
@@ -574,7 +762,37 @@
           "icon": "fa-brands fa-github"
         }
       ],
-      "completed_at": "2023-07"
+      "completed_at": "2023-07",
+      "translations": {
+        "en": {
+          "title": "Miscelanea Ello · Online store",
+          "brief_description": "Online store built in PHP with the MVC pattern, with full management of products, users and orders.",
+          "complete_description": "MiscellaneousEllo is an online store built as an academic project in SENA's Software Analysis and Development program. The system implements full CRUD for products, users and orders, with thorough validation, data persistence in MySQL and automatic email notifications. The project follows the MVC pattern, which keeps responsibilities clearly separated and the code maintainable.",
+          "role": "Backend Developer · Frontend Developer",
+          "architecture": "MVC architecture (Model · View · Controller)",
+          "impact": "Consolidated my knowledge of backend web development with PHP, applying good practices, validation and MVC architecture in a working project.",
+          "challenges": [
+            "Implementing the MVC pattern correctly in plain PHP",
+            "Complete validation in CRUD operations",
+            "Managing the relationships between products, users and orders",
+            "Sending emails automatically from the backend"
+          ],
+          "learnings": [
+            "Applying the MVC pattern in practice",
+            "Integrating relational databases into web applications",
+            "Designing and implementing complete CRUD operations",
+            "Managing data flow and business logic",
+            "Setting up local environments with XAMPP"
+          ],
+          "featured_alt": "Miscelanea Ello · Online store",
+          "gallery_alts": [
+            "MiscelaneaEllo demo video"
+          ],
+          "link_labels": [
+            "Repository"
+          ]
+        }
+      }
     }
   ]
 }

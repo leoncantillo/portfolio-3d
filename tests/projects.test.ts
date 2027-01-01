@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseProjects, safeHref } from '../src/project-data.ts';
+import { inLanguage, parseProjects, safeHref } from '../src/project-data.ts';
 import { STANDS } from '../src/layout.ts';
 import { PATHS, ZONES, distanceToLine, isBlocked } from '../src/world.ts';
 
@@ -31,4 +31,19 @@ test('the workshop stands are inside the workshop, off the paths and out of the 
     for (const path of PATHS) assert.ok(distanceToLine(x, z, path) > 1.5, `stand at ${x}, ${z} is on a path`);
     assert.ok(!isBlocked(x, z));
   }
+});
+
+test('a project shows its English text only when it is complete', () => {
+  const en = {
+    title: 'English', brief_description: 'b', complete_description: 'c', role: 'r', architecture: 'a', impact: 'i',
+    challenges: ['x'], learnings: [], featured_alt: 'cover', gallery_alts: ['one'], link_labels: ['Repository'],
+  };
+  const [project] = parseProjects({ projects: [{ ...valid, links: [{ label: 'Repositorio', url: 'https://example.com' }], translations: { en } }] });
+  const english = inLanguage(project, 'en');
+  assert.equal(english.title, 'English');
+  assert.deepEqual(english.gallery, [{ src: 'projects/a/1.png', alt: 'one' }]);
+  assert.deepEqual(english.links, [{ label: 'Repository', url: 'https://example.com' }]);
+  assert.equal(inLanguage(project, 'es'), project);
+  const [partial] = parseProjects({ projects: [{ ...valid, translations: { en: { title: 'English' } } }] });
+  assert.equal(inLanguage(partial, 'en').title, 'A');
 });

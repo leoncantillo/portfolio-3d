@@ -36,9 +36,9 @@ export function paintLamps(lamps: readonly Point[]) {
 
 const lampLight = () => texture(pools, positionWorld.xz.add(POOL_EXTENT / 2).div(POOL_EXTENT)).r;
 
-/** Makes a surface glow with the lamps' light at night. */
-export function nightGlow<T extends THREE.MeshToonNodeMaterial>(material: T) {
-  material.emissiveNode = LAMP_COLOR.mul(lampLight().mul(nightAmount).mul(0.4));
+/** Makes a surface glow with the lamps' light at night; dark surfaces want less strength. */
+export function nightGlow<T extends THREE.MeshToonNodeMaterial>(material: T, strength = 0.4) {
+  material.emissiveNode = LAMP_COLOR.mul(lampLight().mul(nightAmount).mul(strength));
   return material;
 }
 

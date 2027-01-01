@@ -4,13 +4,17 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/park.glb?url';
-import { propMaterials } from './toon.ts';
+import { nightGlow, propMaterials } from './toon.ts';
 import { height } from './world.ts';
 import { BARS, PARK_AT, PARK_POSTS } from './park-data.ts';
 
 export async function loadPark(scene: THREE.Scene, physics: RAPIER.World, rapier: typeof RAPIER) {
   const { scene: library } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl);
   const materials = propMaterials();
+  // These copies are the park's own, so they can catch the light of its two lanterns.
+  for (const [name, strength] of [['rubber', 0.14], ['steel', 0.4], ['stone', 0.4], ['wood_light', 0.35]] as const) {
+    nightGlow(materials[name] as THREE.MeshToonNodeMaterial, strength);
+  }
   library.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;

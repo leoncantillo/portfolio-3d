@@ -28,6 +28,9 @@ export const PLAZA: Prop[] = [
     [1.9, 7], [-2.2, 9.5], [16.75, 17.1],
     [-15.2, -8.8], [-20.1, -17.4], [10.7, -0.2], [20.8, 2.7], [-0.3, -18.1], [5.1, -27]]
     .map(([x, z]) => prop('Lantern', x, z, { solid: 0.18 })),
+  // Two more light the calisthenics park, one on each long side, with the arm over the pad.
+  prop('Lantern', -28.4, 24.6, { turn: -Math.PI / 2, solid: 0.18 }),
+  prop('Lantern', -25.4, 31.4, { turn: Math.PI / 2, solid: 0.18 }),
   prop('Mushrooms', -3.4, -6.3),
   prop('Mushrooms', -6.9, -8.6, { scale: 1.3 }),
   prop('Mushrooms', 6.6, 6.3, { scale: 0.8 }),

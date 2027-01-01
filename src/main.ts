@@ -102,10 +102,10 @@ async function start() {
     skillsNow = live;
     cave.show(live);
   });
-  let nearCave = false;
+  let nearCave: number | null = null;
   addEventListener('keydown', (event) => {
     if (event.code !== 'Enter' || event.repeat) return;
-    if (nearCave) skillsDialog.open(skillsNow);
+    if (nearCave !== null && skillsNow[nearCave]) skillsDialog.open(skillsNow[nearCave]);
     else ficha.openNear();
   });
   const help = document.getElementById('help')!;
@@ -165,11 +165,12 @@ async function start() {
     const near = stands.nearest(next.x, next.z);
     ficha.setNear(near === null ? null : projectsNow[near] ?? null);
     const stack = near === null && !skillsDialog.isOpen() ? nearStack(next.x, next.z) : null;
-    nearCave = stack !== null;
-    if (nearCave) {
+    nearCave = stack;
+    const group = stack === null ? undefined : skillsNow[stack];
+    if (group) {
       const prompt = document.getElementById('project') as HTMLButtonElement;
       prompt.hidden = false;
-      prompt.textContent = 'Ver habilidades (Enter)';
+      prompt.textContent = `Ver «${group.title}» (Enter)`;
     }
 
     const zone = zoneAt(next.x, next.z);

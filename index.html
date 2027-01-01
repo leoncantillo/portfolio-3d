@@ -34,10 +34,11 @@
     dialog { width: min(92vw, 560px); max-height: 88dvh; padding: 0; border: 0; border-radius: 14px; background: #f4efe2; color: #1d2b1f;
       user-select: text; -webkit-user-select: text; overscroll-behavior: contain; }
     dialog::backdrop { background: #101a12cc; }
-    dialog.skills #skills-body, dialog.skills { padding: 0; }
-    dialog.skills #skills-body { padding: 26px 24px 20px; font: 15px/1.5 system-ui, sans-serif; }
-    dialog.skills h3 { margin: 14px 0 4px; font-size: 17px; }
-    dialog.skills ul { margin: 0; padding-left: 18px; columns: 2; }
+    dialog.skills { width: min(94vw, 720px); padding: 0; background: linear-gradient(160deg, #c49a69, #a87a4b); background-image: repeating-linear-gradient(92deg, rgba(70,40,18,.08) 0 2px, transparent 2px 9px), linear-gradient(160deg, #c49a69, #a87a4b); }
+    dialog.skills #skills-body { padding: 34px 30px 30px; color: #3a2413; text-shadow: 0 2px 0 rgba(255,225,180,.55); font: 20px/1.4 Georgia, serif; }
+    dialog.skills h2 { margin: 0 0 14px; font-size: 40px; }
+    dialog.skills ul { margin: 0; padding: 0; list-style: none; columns: 2; font-weight: bold; }
+    dialog.skills li { padding: 4px 0; font-size: 24px; }
     #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
     #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
     #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }

@@ -45,6 +45,18 @@
     dialog.skills #lake-body p { font-size: 18px; margin: 0 0 12px; } dialog.skills #lake-body ol { margin: 0 0 12px; padding-left: 20px; font-size: 18px; font-weight: normal; list-style: decimal; columns: 1; }
     dialog.skills #lake-body li { font-size: 18px; }
     dialog.skills button { font: inherit; background: #3a2413; color: #f4efe2; border: 0; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+    /* The plaza PC: a modern screen, in the palette's turquoise, over the wood. */
+    dialog.screen { width: min(92vw, 520px); padding: 0; border: 1px solid #83d9ce66; border-radius: 10px; background: #0d1620; color: #d9f4ef; box-shadow: 0 0 0 1px #83d9ce1a, 0 0 42px #83d9ce33; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+    dialog.screen::backdrop { background: rgba(4, 9, 14, .62); }
+    dialog.screen #settings-body { padding: 22px 24px 26px; }
+    dialog.screen h2 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #83d9ce44; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: #83d9ce; font-weight: 600; }
+    dialog.screen h2::before { content: '> '; }
+    dialog.screen .setting { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px dashed #83d9ce22; font-size: 14px; cursor: default; }
+    dialog.screen .setting > span { color: #8fb8b2; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+    dialog.screen select { font: inherit; background: #08111a; color: #d9f4ef; border: 1px solid #83d9ce66; border-radius: 4px; padding: 6px 8px; min-width: 170px; }
+    dialog.screen input[type="range"] { accent-color: #83d9ce; width: 170px; }
+    dialog.screen .setting > span:last-child, dialog.screen .setting > span + span { color: #83d9ce; min-width: 52px; text-align: right; }
+    dialog.screen .close { top: 10px; right: 10px; background: transparent; color: #83d9ce; border: 1px solid #83d9ce66; border-radius: 4px; width: 30px; height: 30px; }
     #ficha-body { padding: 20px 22px 26px; font: 15px/1.5 system-ui, sans-serif; }
     #ficha-body h2 { margin: 6px 0 2px; font-size: 24px; }
     #ficha-body h3 { margin: 16px 0 4px; font-size: 16px; }
@@ -98,7 +110,7 @@
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="tower-body"></div>
   </dialog>
-  <dialog id="settings" class="skills" aria-label="Ajustes">
+  <dialog id="settings" class="screen" aria-label="Ajustes">
     <button class="close" type="button" data-i18n-label="close">×</button>
     <div id="settings-body"></div>
   </dialog>

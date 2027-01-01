@@ -1,6 +1,7 @@
 // The "you are here" board, drawn from the same data as the world.
 import * as THREE from 'three/webgpu';
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { t, type Key } from './i18n.ts';
 import type { Prop } from './layout.ts';
 import { drawBase } from './mapdraw.ts';
 import { MAP_VIEW, toMap } from './mapview.ts';
@@ -25,9 +26,9 @@ function drawMap(here: Point) {
     context.fillStyle = fill;
     context.fillText(text, clamped, inside);
   };
-  for (const { id, name, at } of ZONES) {
+  for (const { id, at } of ZONES) {
     const [x, y] = toMap(...at);
-    label(name.replace(/^(La|El) /, '').toUpperCase(), x, y + (id === 'plaza' ? 112 : -84), 80, '#f4efe2');
+    label(t(`place.${id}` as Key).toUpperCase(), x, y + (id === 'plaza' ? 112 : -84), 80, '#f4efe2');
   }
 
   // A pin, recognisable by its shape, at the board itself.
@@ -41,8 +42,8 @@ function drawMap(here: Point) {
   context.lineWidth = 9;
   context.fill();
   context.stroke();
-  label('USTED', x, y + 34, 60, '#ffd9cf');
-  label('ESTÁ AQUÍ', x, y + 92, 60, '#ffd9cf');
+  label(t('map.here1').toUpperCase(), x, y + 34, 60, '#ffd9cf');
+  label(t('map.here2').toUpperCase(), x, y + 92, 60, '#ffd9cf');
 
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;

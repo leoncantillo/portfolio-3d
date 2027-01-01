@@ -1,4 +1,5 @@
 // Corner map: live position, tap to enlarge and pick a destination.
+import { t, type Key } from './i18n.ts';
 import { drawBase } from './mapdraw.ts';
 import { toPercent } from './mapview.ts';
 import { ZONES } from './world.ts';
@@ -38,8 +39,8 @@ export function createMinimap(onOpen: () => void) {
     if (value) onOpen();
     (document.activeElement as HTMLElement | null)?.blur();
   };
-  for (const { id, name, at } of ZONES) {
-    const element = Object.assign(document.createElement('button'), { type: 'button', textContent: name, className: 'zone' });
+  for (const { id, at } of ZONES) {
+    const element = Object.assign(document.createElement('button'), { type: 'button', textContent: t(`zone.${id}` as Key), className: 'zone' });
     element.setAttribute('aria-pressed', 'false');
     place(element, ...at);
     element.addEventListener('click', () => {

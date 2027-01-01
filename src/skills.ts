@@ -2,7 +2,8 @@
 import * as THREE from 'three/webgpu';
 import snapshot from './data/skills.json';
 import { litMap, toon } from './toon.ts';
-import { carve, drawWood } from './wood.ts';
+import { addPostCollider, carve, drawWood } from './wood.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { parseSkills, SKILLS_URL, type SkillGroup } from './skill-data.ts';
 import { CAVE_STACKS, nearStack } from './skill-data.ts';
 export { CAVE_STACKS, nearStack };
@@ -52,7 +53,7 @@ export function createSkillsDialog(dialog: HTMLDialogElement, onOpen: () => void
 }
 
 /** Three stacks of wood at the cave mouth, each carrying a sign with one skill group. */
-export function createCave(scene: THREE.Scene, height: (x: number, z: number) => number) {
+export function createCave(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
   const wood = toon(0x6e4a32);
   const signs = CAVE_STACKS.map(([x, z]) => {
     const group = new THREE.Group();
@@ -65,7 +66,11 @@ export function createCave(scene: THREE.Scene, height: (x: number, z: number) =>
     canvas.height = 640;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.38), litMap(texture));
+    const signMaterial = litMap(texture);
+    // A thin carved board: the text shows on both faces, so it reads from every side.
+    const edge = toon(0xa77b52);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.38, 0.16), [edge, edge, edge, edge, signMaterial, signMaterial]);
+    addPostCollider(physics, rapier, x, height(x, z), z, 1.1, 0.6);
     sign.position.set(0, 1.5, 0.27);
     group.add(post, sign);
     scene.add(group);

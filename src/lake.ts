@@ -1,12 +1,13 @@
 // The lake: about text, the career timeline from the projects, and the CV. Built with textContent only.
 import * as THREE from 'three/webgpu';
 import { litMap, toon } from './toon.ts';
-import { drawWood, carve } from './wood.ts';
+import { addPostCollider, drawWood, carve } from './wood.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { safeHref, type Project } from './project-data.ts';
 import { CV_URL } from './site-links.ts';
 import { LAKE_BOARD_AT, timeline, yearsOfPractice } from './lake-data.ts';
 
-export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: number) => number) {
+export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: number) => number, physics: RAPIER.World, rapier: typeof RAPIER) {
   const [x, z] = LAKE_BOARD_AT;
   const group = new THREE.Group();
   group.position.set(x, height(x, z), z);
@@ -23,7 +24,11 @@ export function createLakeBoard(scene: THREE.Scene, height: (x: number, z: numbe
   carve(context, 'Sobre mí', 256, 170);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), litMap(texture));
+  const signMaterial = litMap(texture);
+  // A thin carved board: the text shows on both faces, so it reads from every side.
+  const edge = toon(0xa77b52);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.16), [edge, edge, edge, edge, signMaterial, signMaterial]);
+  addPostCollider(physics, rapier, x, height(x, z), z, 1.0, 0.25);
   sign.position.set(0, 1.9, 0.18);
   group.add(post, sign);
   scene.add(group);

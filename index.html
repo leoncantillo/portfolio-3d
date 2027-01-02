@@ -28,6 +28,9 @@
     .me { width: 14px; height: 18px; background: #e0533d; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); filter: drop-shadow(0 0 2px #fff); }
     .flag { width: 18px; height: 18px; border: 3px solid #e0533d; border-radius: 50%; box-shadow: 0 0 0 2px #fff; transform: translate(-50%, -50%); }
     .flag[hidden] { display: none; }
+    #veil { position: fixed; inset: 0; background: #140d0a; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 5; }
+    #veil.on { opacity: 1; pointer-events: auto; }
+    body.inside #minimap, body.inside #help { display: none; }
     #project { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
       min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #e0533d; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; z-index: 2; }
     #project[hidden] { display: none; }
@@ -144,6 +147,7 @@
   <div id="map" hidden>
     <div class="sheet"><button class="close" type="button" aria-label="Cerrar el mapa" data-i18n-label="map.close">×</button></div>
   </div>
+  <div id="veil" aria-hidden="true"></div>
   <button id="project" type="button" hidden></button>
   <dialog id="skills" class="skills" aria-label="Habilidades" data-i18n-label="skills.title">
     <button class="close" type="button" data-i18n-label="close">×</button>

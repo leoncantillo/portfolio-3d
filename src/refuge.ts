@@ -61,11 +61,18 @@ export async function loadRefuge(scene: THREE.Scene, physics: RAPIER.World, rapi
     if (mesh.isMesh) mesh.material = fire;
   });
 
+  // It lights the logs, the ground around and whoever comes close.
+  const glow = new THREE.PointLight(0xff8a3a, 10, 9);
+  glow.position.set(CAMPFIRE_AT[0], height(...CAMPFIRE_AT) + 0.9, CAMPFIRE_AT[1]);
+  scene.add(glow);
+
   const flame = campfire.getObjectByName('Beat_Flame');
   const rest = flame?.scale.clone();
   let elapsed = 0;
   return (delta: number) => {
     elapsed += delta;
-    if (flame && rest) flame.scale.copy(rest).multiplyScalar(1 + Math.sin(elapsed * 9) * 0.06 + Math.sin(elapsed * 23) * 0.04);
+    const flicker = Math.sin(elapsed * 9) * 0.06 + Math.sin(elapsed * 23) * 0.04;
+    if (flame && rest) flame.scale.copy(rest).multiplyScalar(1 + flicker);
+    glow.intensity = 10 * (1 + flicker * 1.6);
   };
 }

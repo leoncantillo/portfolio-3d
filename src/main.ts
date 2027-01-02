@@ -16,10 +16,12 @@ import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
 import { createSkillsDialog, refreshSkills, snapshotSkills } from './skills.ts';
 import { loadCave } from './cave.ts';
+import { loadCaveRoom } from './cave-room.ts';
+import { nearDesk } from './cave-room-data.ts';
 import { loadDock } from './dock.ts';
 import { loadRefuge } from './refuge.ts';
 import { PITCH, follow, look, type View } from './follow.ts';
-import { SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
+import { CAVE_TURN, DOOR_SPOT, SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
 import { cameraReach } from './camera-reach.ts';
 import { createContactDialog, createContactBoard } from './contact.ts';
 import { nearContact } from './contact-data.ts';
@@ -139,7 +141,15 @@ async function start() {
   const skillsDialog = createSkillsDialog(document.getElementById('skills') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
   let skillsNow = snapshotSkills();
-  refreshSkills((live) => { skillsNow = live; });
+  // The room inside the cave, fetched behind the village; without it the door just shows the skills.
+  let room: Awaited<ReturnType<typeof loadCaveRoom>> | undefined;
+  const roomReady = loadCaveRoom().then((loaded) => {
+    loaded.show(skillsNow);
+    return (room = loaded);
+  }).catch((error) => { console.warn(error); return undefined; });
+  let inside = false;
+  let crossing = false;
+  refreshSkills((live) => { skillsNow = live; room?.show(live); });
   createContactBoard(scene, groundHeight, physics, RAPIER);
   const contact = createContactDialog(document.getElementById('tower') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); });
@@ -158,11 +168,52 @@ async function start() {
   const hint = document.getElementById('hint')!;
   let atFountain = false;
   let hintTimer = 0;
+  /** Fades to dark, changes place, and fades back. */
+  const cross = async (change: () => void | Promise<void>) => {
+    if (crossing) return;
+    crossing = true;
+    const veil = document.getElementById('veil')!;
+    veil.classList.add('on');
+    await new Promise((done) => setTimeout(done, 300));
+    await change();
+    keys.clear();
+    controls.reset();
+    veil.classList.remove('on');
+    crossing = false;
+  };
+  const enterCave = () => cross(async () => {
+    await roomReady;
+    if (!room) return skillsDialog.open(skillsNow);
+    inside = true;
+    room.enter(leon.root);
+    Object.assign(view, { yaw: 0, pitch: PITCH.rest, idle: 9 });
+    document.body.classList.add('inside');
+    zoneLabel.textContent = t('zone.cave');
+    document.getElementById('project')!.hidden = true;
+  });
+  const leaveCave = () => cross(() => {
+    inside = false;
+    document.body.classList.remove('inside');
+    scene.add(leon.root);
+    // Back at the door, coming out towards the visitor: behind him there is only mountain.
+    const [x, z] = DOOR_SPOT;
+    const out = CAVE_TURN;
+    collider.setTranslation({ x, y: groundHeight(x, z) + HEIGHT / 2 + 0.05, z });
+    leon.root.rotation.y = out;
+    Object.assign(view, { yaw: out, pitch: PITCH.rest, idle: 9 });
+    fall = 0;
+    first = true;
+    opening = false;
+    nearCave = false;
+  });
   // Enter and the prompt button do the same thing: open whatever is in reach.
   const interact = () => {
-    if (explorer?.active()) return;
-    if (nearCave && !cave.isOpen()) opening = true;
-    else if (nearCave) skillsDialog.open(skillsNow);
+    if (explorer?.active() || crossing) return;
+    if (inside) {
+      if (nearDesk(...room!.at())) skillsDialog.open(skillsNow);
+      else void leaveCave();
+    } else if (nearCave && !cave.isOpen()) opening = true;
+    else if (nearCave) void enterCave();
     else if (nearContactNow) contact.open();
     else if (nearAboutNow) lake.open(projectsNow);
     else if (nearSettingsNow) settings.open();
@@ -243,6 +294,33 @@ async function start() {
     const turning = pressed('KeyQ') - pressed('KeyE');
     if (turning) look(view, -turning * 360 * delta, 0);
 
+    if (inside && room) {
+      move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
+        pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
+      const push = controls.stick();
+      if (move.lengthSq() === 0) move.set(push.x, 0, push.z);
+      if (skillsDialog.isOpen() || settings.isOpen() || crossing) move.set(0, 0, 0);
+      const pace: Gait = move.lengthSq() === 0 ? 'idle' : push.run || pressed('ShiftLeft', 'ShiftRight') ? 'run' : 'walk';
+      view.yaw = THREE.MathUtils.clamp(view.yaw, -0.35, 0.35);
+      if (pace !== 'idle') {
+        if (touch) help.hidden = true;
+        move.normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, view.yaw);
+        const heading = Math.atan2(move.x, move.z);
+        const turn = Math.atan2(Math.sin(heading - leon.root.rotation.y), Math.cos(heading - leon.root.rotation.y));
+        leon.root.rotation.y += turn * Math.min(1, delta * 12);
+        move.multiplyScalar(SPEED[pace] * delta);
+      }
+      room.update(delta, leon.root, move, camera, view.yaw, wanted);
+      leon.update(delta, pace);
+      const button = document.getElementById('project') as HTMLButtonElement;
+      button.hidden = skillsDialog.isOpen();
+      button.textContent = t(nearDesk(...room.at()) ? 'prompt.skills' : 'prompt.leave');
+      focus.value.copy(camera.position);
+      focus.value.y += 0.01;
+      renderer.render(room.scene, camera);
+      return;
+    }
+
     move.set(pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), 0,
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
@@ -299,7 +377,7 @@ async function start() {
     const prompt = document.getElementById('project') as HTMLButtonElement;
     if (nearCave) {
       prompt.hidden = false;
-      prompt.textContent = t(cave.isOpen() ? 'prompt.skills' : 'prompt.door');
+      prompt.textContent = t(cave.isOpen() ? 'prompt.enter' : 'prompt.door');
     } else if (nearContactNow) {
       prompt.hidden = false;
       prompt.textContent = t('prompt.contact');

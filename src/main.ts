@@ -17,6 +17,7 @@ import { createViewer } from './gallery.ts';
 import { createSkillsDialog, refreshSkills, snapshotSkills } from './skills.ts';
 import { loadCave } from './cave.ts';
 import { loadDock } from './dock.ts';
+import { loadRefuge } from './refuge.ts';
 import { PITCH, follow, look, type View } from './follow.ts';
 import { SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
 import { cameraReach } from './camera-reach.ts';
@@ -39,7 +40,7 @@ const saved = readSettings();
 setLanguage(saved.language);
 translatePage();
 // Physics, renderer, workshop, park, cave, plaza and León.
-const boot = createBoot(8);
+const boot = createBoot(9);
 document.getElementById('boot-retry')!.addEventListener('click', () => location.reload());
 let manualHour: number | null = saved.hour;
 // ?hour=18.5 shows any time of day; otherwise the visitor's own clock.
@@ -75,6 +76,8 @@ async function start() {
   const cave = await loadCave(scene, physics, RAPIER);
   boot.step();
   const updateDock = await loadDock(scene, physics, RAPIER);
+  boot.step();
+  const updateRefuge = await loadRefuge(scene, physics, RAPIER);
   boot.step();
   const updatePlaza = await loadPlaza(scene, physics, RAPIER, forest);
   boot.step();
@@ -232,6 +235,7 @@ async function start() {
       updatePlaza(delta);
       cave.update(delta);
       updateDock(delta);
+      updateRefuge(delta);
       stands.update(delta);
       draw();
       return;
@@ -354,6 +358,7 @@ async function start() {
     updatePlaza(delta);
     cave.update(delta);
     updateDock(delta);
+    updateRefuge(delta);
     stands.update(delta);
     draw();
   });

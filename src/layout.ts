@@ -20,7 +20,7 @@ export const PLAZA: Prop[] = [
   prop('GreatTree', -5.2, -7.4, { solid: 1.3 }),
   prop('Fountain', 4.8, 4.4, { solid: 1.7 }),
   prop('Kiosk', 5.6, -4.6, { turn: -0.5, solid: 1.2 }),
-  prop('Signpost', 3.7, 2.2, { solid: 0.2 }),
+  prop('Signpost', 1.9, -1.8, { solid: 0.2 }),
   prop('Bench', -4.2, 3.6, { turn: 2.3, solid: 0.7 }),
   prop('Bench', 8.2, 5.6, { turn: -2, solid: 0.7 }),
   prop('Bench', -7.4, -1.2, { turn: 1.4, solid: 0.7 }),

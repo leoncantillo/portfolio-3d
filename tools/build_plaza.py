@@ -140,7 +140,7 @@ for side in (-1, 1):
     tube(T, 'screen', [(side * 0.42, -0.9, 2.3), (side * 0.66, -0.92, 3.05)], (0.05, 0.035), 6)
     cone(T, 'screen', (side * 0.45, -0.9, 2.37), 0.085, 0.075, 0.14, 8)
 
-# Fountain: stone basin, two tiers and a wooden gear that turns water into charge.
+# Fountain: stone basin and two tiers; the idea floating on top gives the tips.
 F = 'Fountain'
 for i in range(12):
     a = i * math.tau / 12
@@ -154,8 +154,7 @@ cone(F, 'water', (0, 0, 1.53), 0.66, 0.66, 0.03, 20)
 cone(F, 'stone', (0, 0, 1.75), 0.13, 0.1, 0.45, 6)
 for _ in range(15):
     rng.random()  # what the old crystal drew, so rocks, bushes and trees keep their shapes
-box(F, 'metal', (0, 0.14, 2.05), (0.11, 0.09, 0.75))
-G = 'Turbine'  # built around its own axle; the game places and spins it
+G = 'Turbine'  # the settings gear, built around its own axle; the game places and spins it
 cone(G, 'metal', (0, 0, 0), 0.13, 0.13, 0.2, 10, rot=(math.pi / 2, 0, 0))
 cone(G, 'brass', (0, 0, 0), 0.4, 0.4, 0.09, 20, rot=(math.pi / 2, 0, 0))
 for i in range(10):
@@ -164,6 +163,21 @@ for i in range(10):
 for i in range(5):
     a = i * math.tau / 5
     cone(G, 'metal', (math.cos(a) * 0.24, 0, math.sin(a) * 0.24), 0.08, 0.08, 0.11, 10, rot=(math.pi / 2, 0, 0))
+I = 'Idea'  # a light bulb sprouting two leaves, around its own centre; it floats over the fountain
+GLASS = ((-0.13, 0.09), (-0.06, 0.12), (0.02, 0.19), (0.11, 0.22), (0.2, 0.19), (0.27, 0.11), (0.3, 0.01))
+for (z0, r0), (z1, r1) in zip(GLASS, GLASS[1:]):
+    cone(I, 'glow', (0, 0, (z0 + z1) / 2), r0, r1, z1 - z0, 10, caps=False)
+for i in range(3):  # screw thread
+    cone(I, 'brass', (0, 0, -0.145 - i * 0.045), 0.105 - i * 0.008, 0.09 - i * 0.008, 0.045, 10)
+cone(I, 'metal', (0, 0, -0.275), 0.03, 0.07, 0.05, 8)
+# A brass filament standing out of the glass on both faces, or the flat glass would hide it.
+for side in (-1, 1):
+    tube(I, 'brass', [(x, side * y, z) for x, y, z in (
+        (-0.05, 0.13, -0.03), (-0.09, 0.19, 0.08), (-0.045, 0.215, 0.14), (0, 0.21, 0.06),
+        (0.045, 0.215, 0.14), (0.09, 0.19, 0.08), (0.05, 0.13, -0.03))], (0.014, 0.014), 5)
+for side, mat in ((-1, 'leaf'), (1, 'leaf_light')):
+    tube(I, mat, [(side * 0.08, 0, -0.15), (side * 0.15, 0, -0.13)], (0.014, 0.012), 5)
+    box(I, mat, (side * 0.21, 0, -0.085), (0.19, 0.1, 0.025), rot=(0, -side * 0.6, 0), bevel=0.012)
 
 B = 'Bench'
 for i in range(3):

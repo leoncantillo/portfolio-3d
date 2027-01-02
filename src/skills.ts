@@ -36,10 +36,13 @@ export function createSkillsDialog(dialog: HTMLDialogElement, onOpen: () => void
   };
   return {
     open(groups: SkillGroup[]) {
-      const sections = groups.flatMap((group) => {
+      // One window per group, like the monitors they are read from.
+      const sections = groups.map((group) => {
+        const panel = document.createElement('section');
         const list = document.createElement('ul');
         list.append(...group.skills.map(({ label }) => heading('li', label)));
-        return [heading('h3', skillTitle(group)), list];
+        panel.append(heading('h3', skillTitle(group)), list);
+        return panel;
       });
       body.replaceChildren(heading('h2', t('skills.title')), ...sections);
       onOpen();

@@ -42,7 +42,21 @@ export const STRINGS = {
     'settings.timeAuto': 'Automática (hora actual)',
     'settings.timeManual': 'Manual',
     'settings.hour': 'Hora',
-    'hint.settings': 'La configuración está en el kiosco del PC',
+    'prompt.stage': 'Ver esta etapa (Enter)',
+    'sign.projects': 'Proyectos', 'sign.skills': 'Habilidades',
+    'tip.move.keys': 'Camina con WASD o las flechas. Con Shift, corres.', 'tip.move.touch': 'Mueve el joystick para caminar; a fondo, corres.',
+    'tip.look': 'Arrastra la pantalla para mirar alrededor, también hacia arriba.',
+    'tip.marks': 'Todo lo que tiene un rombo dorado guarda algo: acércate y tócalo.',
+    'tip.projects': 'Los proyectos están en el taller, al norte. Acércate a cada tronco.',
+    'tip.skills': 'Las habilidades están en la cueva, al oeste. Abre la puerta y entra.',
+    'tip.about': 'Al este, los postes luminosos cuentan mi trayectoria hasta el refugio.',
+    'tip.contact': 'Para escribirme, ve al final del muelle, al sur.',
+    'tip.settings': 'El idioma y la hora se cambian en el kiosco del engranaje.',
+    'tip.river': 'El río se puede cruzar a pie, sin buscar el puente.',
+    'tip.far': 'Acércate un poco más.',
+    'stage.1.when': '2023', 'stage.1.title': 'Primer proyecto', 'stage.1.text': 'Miscelánea Ello, una tienda online: backend y frontend.',
+    'stage.2.when': '2024–2025', 'stage.2.title': 'Especialización en backend', 'stage.2.text': 'ReservasUno, First Node REST API y SGPM: APIs, lógica de negocio y datos relacionales.',
+    'stage.3.when': '2025', 'stage.3.title': 'Trabajo en equipo', 'stage.3.text': 'VitaLink: el servicio de autenticación en un equipo de cinco personas.',
   },
   en: {
     'help.keys': 'WASD or arrows: walk · Shift: run · Q/E or drag: look around · Wheel or +/-: zoom · M: map · Enter: view',
@@ -83,7 +97,21 @@ export const STRINGS = {
     'settings.timeAuto': 'Automatic (current time)',
     'settings.timeManual': 'Manual',
     'settings.hour': 'Hour',
-    'hint.settings': 'The settings are at the PC kiosk',
+    'prompt.stage': 'View this stage (Enter)',
+    'sign.projects': 'Projects', 'sign.skills': 'Skills',
+    'tip.move.keys': 'Walk with WASD or the arrows. Hold Shift to run.', 'tip.move.touch': 'Move the joystick to walk; push fully to run.',
+    'tip.look': 'Drag the screen to look around, up too.',
+    'tip.marks': 'Anything with a golden diamond holds something: come close and tap it.',
+    'tip.projects': 'The projects are in the workshop, to the north. Walk up to each stump.',
+    'tip.skills': 'The skills are in the cave, to the west. Open the door and go in.',
+    'tip.about': 'To the east, the glowing posts tell my journey up to the refuge.',
+    'tip.contact': 'To write to me, go to the end of the dock, to the south.',
+    'tip.settings': 'Language and time of day change at the kiosk with the gear.',
+    'tip.river': 'You can wade across the river, no need to find the bridge.',
+    'tip.far': 'Come a little closer.',
+    'stage.1.when': '2023', 'stage.1.title': 'First project', 'stage.1.text': 'Miscelánea Ello, an online store: backend and frontend.',
+    'stage.2.when': '2024–2025', 'stage.2.title': 'Focus on backend', 'stage.2.text': 'ReservasUno, First Node REST API and SGPM: APIs, business logic and relational data.',
+    'stage.3.when': '2025', 'stage.3.title': 'Teamwork', 'stage.3.text': 'VitaLink: the authentication service in a team of five.',
   },
 } as const;
 
@@ -115,7 +143,9 @@ export function setLanguage(next: Language) { current = next; }
 /** A string in the current language, with {name} placeholders filled in. */
 export function t(key: Key, values: Record<string, string | number> = {}): string {
   const text: string = STRINGS[current][key] ?? STRINGS.es[key];
-  return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`));
+  // Nobody has an Enter key on a phone.
+  const shown = key.startsWith('prompt.') && globalThis.matchMedia?.('(pointer: coarse)').matches ? text.replace(' (Enter)', '') : text;
+  return shown.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`));
 }
 
 /** Name of a skill group: translated for the groups we know, as the API wrote it for any other. */

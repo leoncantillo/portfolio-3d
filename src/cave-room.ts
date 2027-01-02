@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import modelUrl from './assets/cave-room.glb?url';
 import { propMaterials } from './toon.ts';
+import { createBeacons } from './beacons.ts';
 import { skillTitle } from './i18n.ts';
 import type { SkillGroup } from './skill-data.ts';
 import { ARRIVAL, ROOM_AT, SCREENS, roomDistance, roomStep, roomZoom } from './cave-room-data.ts';
@@ -52,9 +53,11 @@ export async function loadCaveRoom() {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.65), new THREE.MeshBasicNodeMaterial({ map: texture }));
     mesh.position.set(x, y, z);
     room.add(mesh);
-    return { context: canvas.getContext('2d')!, texture };
+    return { context: canvas.getContext('2d')!, texture, mesh };
   });
 
+  const beacons = createBeacons();
+  beacons.add(room, 0, -2.5, 0, 2.5);
   let at: Point = ARRIVAL;
   let elapsed = 0;
   let since = 0;
@@ -88,9 +91,12 @@ export async function loadCaveRoom() {
       leon.rotation.y = Math.PI;
     },
     at: () => at,
+    /** Whether a tap's ray lands on one of the monitors. */
+    tapped: (ray: THREE.Raycaster) => ray.intersectObjects(screens.map(({ mesh }) => mesh)).length > 0,
     /** One frame: `move` is León's step in metres, `turn` the visitor's sideways look. */
     update(delta: number, leon: THREE.Object3D, move: THREE.Vector3, camera: THREE.PerspectiveCamera, turn: number, zoom: number) {
       elapsed += delta;
+      beacons.update(delta);
       at = roomStep(at, move.x, move.z);
       leon.position.set(at[0], 0, at[1]);
       for (const { part, kind, y, scale } of movers) {

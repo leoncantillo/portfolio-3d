@@ -2,7 +2,8 @@
 import { readStick } from './stick.ts';
 
 /** onZoom receives a distance factor: above 1 moves the camera away. */
-export function createControls(canvas: HTMLElement, onTurn: (dx: number, dy: number) => void, onZoom: (factor: number) => void) {
+export function createControls(canvas: HTMLElement, onTurn: (dx: number, dy: number) => void, onZoom: (factor: number) => void,
+  onTap: (x: number, y: number) => void = () => {}) {
   const pad = document.getElementById('stick')!;
   const knob = pad.firstElementChild as HTMLElement;
   let stick = { x: 0, z: 0, run: false };
@@ -39,7 +40,15 @@ export function createControls(canvas: HTMLElement, onTurn: (dx: number, dy: num
     const [a, b] = [...fingers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
+  // A short press that barely moves is a tap on what is under the finger.
+  let press: { id: number; x: number; y: number; at: number } | null = null;
+  canvas.addEventListener('pointerup', (event) => {
+    if (press?.id === event.pointerId && event.timeStamp - press.at < 400
+      && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 12) onTap(event.clientX, event.clientY);
+    press = null;
+  });
   canvas.addEventListener('pointerdown', (event) => {
+    press = fingers.size === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp } : null;
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     capture(canvas, event.pointerId);
   });

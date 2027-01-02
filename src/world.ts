@@ -36,7 +36,7 @@ export const TRAIL_BRIDGE = { at: [-36, -19] as Point, halfX: 2.6, halfZ: 1.6 };
 export const DOCK = { at: [0, 35] as Point, halfX: 1.4, halfZ: 8 };
 export const DOCK_END = { at: [0, 42.5] as Point, halfX: 3.2, halfZ: 2.2 };
 export const DECKS = [BRIDGE, FOOTBRIDGE, TRAIL_BRIDGE, DOCK, DOCK_END];
-export const RIVER_HALF_WIDTH = 2;
+export const RIVER_HALF_WIDTH = 2.6;
 /** The drawn ground: a square grid this wide, in this many cells a side. */
 export const GROUND_CELLS = 216;
 export const GROUND_SIZE = (124 / 160) * GROUND_CELLS;
@@ -66,9 +66,12 @@ const waterDistance = (x: number, z: number) =>
 export function height(x: number, z: number): number {
   // The workshop stands on a gentle rise, straight ahead of whoever arrives.
   const rise = 2 * (1 - smooth(8, 20, Math.hypot(x, z + 35)));
-  const river = -1.2 * (1 - smooth(-1, 1.5, distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH));
+  // Waist-deep at most: León wades across.
+  const river = -1.35 * (1 - smooth(-0.9, 1, distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH));
   const sea = -1.6 * smooth(-1.5, 2, z - shore(x));
-  return rise + mountain(x, z) + Math.min(river, sea);
+  const ground = rise + mountain(x, z) + Math.min(river, sea);
+  // Where the stream's bed joins the river they must not add up to a pit.
+  return river < 0 && sea > -1.35 ? Math.max(ground, -1.35) : ground;
 }
 
 /** Height of the drawn ground: the grid's triangle under (x, z), split as THREE.PlaneGeometry does. */
@@ -96,10 +99,12 @@ export const groundHeight = (x: number, z: number) =>
 export const isOpenWater = (x: number, z: number) =>
   !onDeck(x, z) && (waterDistance(x, z) < 0.6 || inStream(x, z));
 
-/** Where León cannot step: water, the mountain's flanks and the valley border. */
+/** Where León cannot step: the sea, the mountain stream, the flanks and the valley border. */
 export function isBlocked(x: number, z: number): boolean {
   if (onDeck(x, z)) return false;
-  if (isOpenWater(x, z)) return true;
+  if (shore(x) - z < 0.6) return true;
+  // The river is forded; the stream that falls from the peak is not.
+  if (distanceToLine(x, z, RIVER) - RIVER_HALF_WIDTH >= 1 && inStream(x, z)) return true;
   // The trails and the clearing are walked however high they climb.
   const [lx, lz] = toLocal(x, z);
   if (trail(x, z)[0] < 3.2 || (lz > -0.3 && Math.abs(lx) < 12 && Math.hypot(x - YARD[0], z - YARD[1]) < 6.5)) return false;

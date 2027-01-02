@@ -16,6 +16,10 @@ import { createFicha } from './ficha.ts';
 import { createViewer } from './gallery.ts';
 import { createSkillsDialog, refreshSkills, snapshotSkills } from './skills.ts';
 import { loadCave } from './cave.ts';
+import { createBeacons } from './beacons.ts';
+import { createJourneyDialog, nearMilestone } from './journey.ts';
+import { MILESTONES } from './refuge-data.ts';
+import { STANDS } from './layout.ts';
 import { loadCaveRoom } from './cave-room.ts';
 import { nearDesk } from './cave-room-data.ts';
 import { loadDock } from './dock.ts';
@@ -24,15 +28,15 @@ import { PITCH, follow, look, type View } from './follow.ts';
 import { CAVE_TURN, DOOR_SPOT, SWEEP_CLEAR, byDoor, inSweep, nearDoor, toLocal, toWorld } from './cave-data.ts';
 import { cameraReach } from './camera-reach.ts';
 import { createContactDialog, createContactBoard } from './contact.ts';
-import { nearContact } from './contact-data.ts';
+import { CONTACT_AT, nearContact } from './contact-data.ts';
 import { createAboutBoard, createAboutDialog } from './about.ts';
 import { loadPark } from './park.ts';
-import { nearAbout } from './about-data.ts';
+import { ABOUT_AT, nearAbout } from './about-data.ts';
 import { readSettings, setLanguage, t, translatePage, type Key } from './i18n.ts';
 import { createSettingsDialog } from './settings.ts';
 import { createBoot } from './boot.ts';
 import { createIntro } from './intro.ts';
-import { groundHeight, height, isBlocked, zoneAt } from './world.ts';
+import { WATER_LEVEL, groundHeight, height, isBlocked, zoneAt } from './world.ts';
 
 const SPEED = { walk: 2.6, run: 6.5 };
 const params = new URLSearchParams(location.search);
@@ -127,7 +131,7 @@ async function start() {
     (factor) => {
       if (explorer?.active()) explorer.zoom(factor);
       else wanted = THREE.MathUtils.clamp(wanted * factor, 0.55, 1.6);
-    });
+    }, (x, y) => tap(x, y));
   const minimap = createMinimap(() => { keys.clear(); controls.reset(); });
   const viewer = createViewer(document.getElementById('viewer') as HTMLDialogElement);
   const ficha = createFicha(document.getElementById('ficha') as HTMLDialogElement,
@@ -163,11 +167,41 @@ async function start() {
   const settings = createSettingsDialog(document.getElementById('settings') as HTMLDialogElement,
     () => { keys.clear(); controls.reset(); }, (hour) => { manualHour = hour; });
   let nearSettingsNow = false;
-  // The gear fountain hints where the settings are, once per visit to the plaza.
+  // The idea fountain gives a different tip on each visit.
   const fountain = PLAZA.find((item) => item.model === 'Fountain')!.at;
   const hint = document.getElementById('hint')!;
   let atFountain = false;
-  let hintTimer = 0;
+  let hintTimers: number[] = [];
+  let lastTip = -1;
+  const say = (text: string, ms = 7000) => {
+    hintTimers.forEach((timer) => window.clearTimeout(timer));
+    document.getElementById('hint-text')!.textContent = text;
+    hint.hidden = false;
+    hint.classList.remove('fade');
+    hintTimers = [window.setTimeout(() => hint.classList.add('fade'), ms), window.setTimeout(() => { hint.hidden = true; }, ms + 900)];
+  };
+  const TIPS: Key[] = [touch ? 'tip.move.touch' : 'tip.move.keys', 'tip.look', 'tip.marks', 'tip.projects', 'tip.skills',
+    'tip.about', 'tip.contact', 'tip.settings', 'tip.river'];
+  const nextTip = () => {
+    // Any tip but the last one shown.
+    lastTip = (lastTip + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
+    say(t(TIPS[lastTip]));
+  };
+  const journey = createJourneyDialog(document.getElementById('journey') as HTMLDialogElement,
+    () => { keys.clear(); controls.reset(); });
+  let nearStage: number | null = null;
+  let nearFountain = false;
+
+  // "Touch me" markers over everything that opens something.
+  const beacons = createBeacons();
+  const beaconAt = (x: number, z: number, above: number, floor = groundHeight(x, z)) => beacons.add(scene, x, z, floor, floor + above);
+  const standMarks = STANDS.map(([x, z]) => beaconAt(x, z, 2.75));
+  const doorMark = beaconAt(...toWorld(0, 1.1), 3);
+  const fountainMark = beaconAt(...fountain, 3.35);
+  const kioskMark = beaconAt(...PLAZA.find((item) => item.model === 'Kiosk')!.at, 4);
+  const aboutMark = beaconAt(...ABOUT_AT, 2.5);
+  const contactMark = beaconAt(...CONTACT_AT, 2.5);
+  const stageMarks = MILESTONES.map(([x, z]) => beaconAt(x, z, 1.85));
   /** Fades to dark, changes place, and fades back. */
   const cross = async (change: () => void | Promise<void>) => {
     if (crossing) return;
@@ -185,6 +219,7 @@ async function start() {
     await roomReady;
     if (!room) return skillsDialog.open(skillsNow);
     inside = true;
+    doorMark.seen();
     room.enter(leon.root);
     Object.assign(view, { yaw: 0, pitch: PITCH.rest, idle: 9 });
     document.body.classList.add('inside');
@@ -214,10 +249,16 @@ async function start() {
       else void leaveCave();
     } else if (nearCave && !cave.isOpen()) opening = true;
     else if (nearCave) void enterCave();
-    else if (nearContactNow) contact.open();
-    else if (nearAboutNow) lake.open(projectsNow);
-    else if (nearSettingsNow) settings.open();
-    else ficha.openNear();
+    else if (nearContactNow) { contactMark.seen(); contact.open(); }
+    else if (nearAboutNow) { aboutMark.seen(); lake.open(projectsNow); }
+    else if (nearSettingsNow) { kioskMark.seen(); settings.open(); }
+    else if (nearStage !== null) { stageMarks[nearStage].seen(); journey.open(nearStage); }
+    else if (nearFountain) { fountainMark.seen(); nextTip(); }
+    else {
+      const stand = stands.nearest(collider.translation().x, collider.translation().z);
+      if (stand !== null) standMarks[stand].seen();
+      ficha.openNear();
+    }
   };
   addEventListener('keydown', (event) => {
     // A focused control keeps its own Enter.
@@ -227,6 +268,22 @@ async function start() {
     interact();
   });
   document.getElementById('project')!.addEventListener('click', interact);
+  const ray = new THREE.Raycaster();
+  /** Tapping a marked thing opens it; from too far it says so. */
+  const tap = (x: number, y: number) => {
+    if (explorer?.active() || crossing) return;
+    ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
+    if (inside) {
+      // The monitors open from anywhere in the room.
+      if (room?.tapped(ray)) skillsDialog.open(skillsNow);
+      return;
+    }
+    const marked = beacons.hit(ray.ray);
+    if (!marked) return;
+    const at = collider.translation();
+    if (Math.hypot(at.x - marked.x, at.z - marked.z) > 3.2) say(t('tip.far'), 1800);
+    else interact();
+  };
   const help = document.getElementById('help')!;
   const close = params.has('zoom');
   if (import.meta.env.DEV) {
@@ -325,7 +382,7 @@ async function start() {
       pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'));
     const stick = controls.stick();
     if (move.lengthSq() === 0) move.set(stick.x, 0, stick.z);
-    if (minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen() || !intro.started()) move.set(0, 0, 0);
+    if (journey.isOpen() || minimap.isOpen() || ficha.isOpen() || skillsDialog.isOpen() || contact.isOpen() || lake.isOpen() || settings.isOpen() || !intro.started()) move.set(0, 0, 0);
     // Asked to open the door from inside its sweep: León steps back, then the leaves move.
     if (opening) {
       const { x, z } = collider.translation();
@@ -345,7 +402,9 @@ async function start() {
       const heading = Math.atan2(move.x, move.z);
       const turn = Math.atan2(Math.sin(heading - leon.root.rotation.y), Math.cos(heading - leon.root.rotation.y));
       leon.root.rotation.y += turn * Math.min(1, delta * 12);
-      move.multiplyScalar(SPEED[gait] * delta);
+      // Wading is slower.
+      const { x: wx, z: wz } = collider.translation();
+      move.multiplyScalar(SPEED[gait] * delta * (groundHeight(wx, wz) < WATER_LEVEL ? 0.65 : 1));
     }
     // Stepping back from the door is not the visitor walking: the view stays.
     follow(view, gait === 'idle' || opening ? null : Math.atan2(move.x, move.z), controls.looking(), delta);
@@ -366,6 +425,7 @@ async function start() {
     leon.update(delta, gait);
     minimap.update(next.x, next.z, leon.root.rotation.y, zoneAt(next.x, next.z)?.id);
     const near = stands.nearest(next.x, next.z);
+    standMarks.forEach((mark, i) => mark.visible(Boolean(projectsNow[i])));
     ficha.setNear(near === null ? null : projectsNow[near] ?? null);
     nearCave = near === null && !skillsDialog.isOpen() && nearDoor(next.x, next.z);
     // The door swings shut once León walks away.
@@ -388,16 +448,13 @@ async function start() {
       prompt.textContent = t('prompt.about');
     }
 
-    // Shows each time the visitor arrives at the fountain (leaving it re-arms the hint).
+    // A tip on each arrival at the fountain (leaving it re-arms it).
     const fountainDistance = Math.hypot(next.x - fountain[0], next.z - fountain[1]);
     if (fountainDistance > 6) atFountain = false;
-    if (!atFountain && fountainDistance < 4) {
+    if (!atFountain && fountainDistance < 3.4 && intro.started()) {
       atFountain = true;
-      hint.hidden = false;
-      hint.classList.remove('fade');
-      window.clearTimeout(hintTimer);
-      hintTimer = window.setTimeout(() => hint.classList.add('fade'), 5000);
-      window.setTimeout(() => { hint.hidden = true; }, 5900);
+      fountainMark.seen();
+      nextTip();
     }
     // The PC at the plaza's kiosk.
     nearSettingsNow = near === null && !nearCave && !nearContactNow && !nearAboutNow && !settings.isOpen()
@@ -405,6 +462,13 @@ async function start() {
     if (nearSettingsNow) {
       prompt.hidden = false;
       prompt.textContent = t('prompt.settings');
+    }
+    const free = near === null && !nearCave && !nearContactNow && !nearAboutNow && !nearSettingsNow;
+    nearStage = free && !journey.isOpen() ? nearMilestone(next.x, next.z) : null;
+    nearFountain = free && nearStage === null && fountainDistance < 3.4;
+    if (nearStage !== null) {
+      prompt.hidden = false;
+      prompt.textContent = t('prompt.stage');
     }
     const zone = zoneAt(next.x, next.z);
     zoneLabel.textContent = zone ? t(`zone.${zone.id}` as Key) : t('zone.default');
@@ -433,6 +497,7 @@ async function start() {
     focus.value.copy(target);
     grass.update(delta, next.x, next.z);
     environment.update(delta, next, hourNow());
+    beacons.update(delta);
     updatePlaza(delta);
     cave.update(delta);
     updateDock(delta);

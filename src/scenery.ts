@@ -98,7 +98,7 @@ export function buildScenery(scene: THREE.Scene, physics: RAPIER.World, rapier: 
   for (let i = 1; i < RIVER.length; i++) {
     for (let t = 0; t < 1; t += 0.08) {
       disc(RIVER[i - 1][0] + (RIVER[i][0] - RIVER[i - 1][0]) * t,
-        RIVER[i - 1][1] + (RIVER[i][1] - RIVER[i - 1][1]) * t, RIVER_HALF_WIDTH);
+        RIVER[i - 1][1] + (RIVER[i][1] - RIVER[i - 1][1]) * t, RIVER_HALF_WIDTH + 0.35);
     }
   }
   // The bridges are plain planks; the dock is modelled (dock.ts).

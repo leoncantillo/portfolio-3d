@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DECK_TOP, DOCK, DOCK_END, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
+import { drawnHeight, RIVER_HALF_WIDTH, RIVER, DECK_TOP, DOCK, DOCK_END, PATHS, WATER_LEVEL, WORLD_RADIUS, ZONES, groundHeight, height, isBlocked, zoneAt, distanceToLine } from '../src/world.ts';
 import { PLAZA } from '../src/layout.ts';
 import { createTrail } from '../src/trail.ts';
 import { readStick } from '../src/stick.ts';
@@ -26,7 +26,8 @@ test('paths reach all five zones', () => {
 test('water and the valley border block', () => {
   assert.equal(isBlocked(0, 60), true); // the open sea
   assert.equal(isBlocked(60, 0), true);
-  assert.equal(isBlocked(-10, 15), true); // the river
+  assert.equal(isBlocked(-10, 15), false); // the river is forded
+  assert.equal(isBlocked(9, 34), true); // its mouth is the sea
 });
 
 test('the dock is reachable straight from the plaza, out over the sea', () => {
@@ -34,10 +35,24 @@ test('the dock is reachable straight from the plaza, out over the sea', () => {
   assert.equal(isBlocked(DOCK.halfX + 0.5, DOCK.at[1]), true);
 });
 
-test('León can never stand below the water surface', () => {
+test('León only gets wet in the river, and never past the waist', () => {
   for (let x = -WORLD_RADIUS; x <= WORLD_RADIUS; x += 0.2) {
     for (let z = -WORLD_RADIUS; z <= WORLD_RADIUS; z += 0.2) {
-      if (!isBlocked(x, z)) assert.ok(groundHeight(x, z) > WATER_LEVEL, `under water at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      if (isBlocked(x, z) || groundHeight(x, z) > WATER_LEVEL) continue;
+      assert.ok(distanceToLine(x, z, RIVER) < RIVER_HALF_WIDTH + 1, `under water outside the river at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      assert.ok(WATER_LEVEL - drawnHeight(x, z) < 1, `too deep at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  }
+});
+
+test('no path gets the feet wet', () => {
+  for (const path of PATHS) {
+    for (let i = 1; i < path.length; i++) {
+      for (let t = 0; t <= 1; t += 0.01) {
+        const x = path[i - 1][0] + (path[i][0] - path[i - 1][0]) * t;
+        const z = path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t;
+        assert.ok(groundHeight(x, z) > WATER_LEVEL, `wet at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
     }
   }
 });

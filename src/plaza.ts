@@ -8,27 +8,36 @@ import { t as translate, type Key } from './i18n.ts';
 import { PLAZA, type Prop } from './layout.ts';
 import { createMapBoard } from './mapboard.ts';
 import { litMap, propMaterials, seeThrough, toon } from './toon.ts';
-import { ZONES, height, nearestPathPoint, type Point } from './world.ts';
+import { height, nearestPathPoint, type Point } from './world.ts';
 
 export interface Tree { at: Point; scale: number; turn: number; kind: number }
 const FOREST = ['Pine', 'Oak', 'Birch', 'Bush'];
 
+/** A signpost board: big cream letters on dark wood, readable on a small screen. */
 function sign(text: string) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 112;
+  canvas.width = 840;
+  canvas.height = 172;
   const context = canvas.getContext('2d')!;
-  context.fillStyle = '#c59a68';
-  context.fillRect(0, 0, 512, 112);
-  context.fillStyle = '#3b2616';
-  context.font = 'bold 64px system-ui, sans-serif';
+  context.fillStyle = '#4a2f1a';
+  context.fillRect(0, 0, 840, 172);
+  context.strokeStyle = '#ffd34d';
+  context.lineWidth = 10;
+  context.strokeRect(9, 9, 822, 154);
+  context.fillStyle = '#fff3d6';
+  context.font = 'bold 94px system-ui, sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(text, 256, 60);
+  context.fillText(text, 420, 92, 790);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   return map;
 }
+
+/** What each way offers, top to bottom in the order to visit; arrows as seen arriving from the south. */
+const WAYS: [Key, string, string][] = [
+  ['sign.projects', '↑', '↓'], ['sign.skills', '←', '→'], ['sign.about', '→', '←'], ['sign.contact', '↓', '↑'],
+];
 
 /** Droplets arcing from the upper bowl into the basin, animated on the GPU. */
 function fountainJets(scene: THREE.Scene) {
@@ -123,32 +132,41 @@ export async function loadPlaza(scene: THREE.Scene, physics: RAPIER.World, rapie
     scene.add(part);
     return part;
   };
-  const turbine = spinner('Turbine', 'Fountain', 2.42);
+  // The gear marks the settings, so it crowns the kiosk; the fountain gives ideas.
+  const kiosk = PLAZA.find((item) => item.model === 'Kiosk')!;
+  const turbine = spinner('Turbine', 'Kiosk', 3.15);
+  turbine.rotation.y = kiosk.turn ?? 0;
+  const idea = model('Idea') ? spinner('Idea', 'Fountain', 2.35) : undefined;
+  const ideaY = idea ? idea.position.y : 0;
   const anemometer = spinner('Anemometer', 'Signpost', 3.03);
 
-  // Signpost boards pointing at the other zones.
+  // The signpost's boards face whoever arrives.
   const post = PLAZA.find((item) => item.model === 'Signpost')!.at;
-  ZONES.filter((zone) => zone.id !== 'plaza').forEach(({ id, at }, i) => {
+  WAYS.forEach(([key, front, back], i) => {
     const board = new THREE.Group();
-    board.position.set(post[0], height(...post) + 2.35 - i * 0.3, post[1]);
-    board.rotation.y = Math.atan2(-(at[1] - post[1]), at[0] - post[0]);
-    const wood = seeThrough(toon(0xc59a68));
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.25, 0.06), wood);
-    plank.position.x = 0.62;
+    board.position.set(post[0], height(...post) + 2.4 - i * 0.48, post[1] + 0.12);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.45, 0.06), seeThrough(toon(0x4a2f1a)));
     plank.castShadow = true;
     board.add(plank);
-    const map = sign(translate(`place.${id}` as Key).toUpperCase());
-    for (const side of [1, -1]) {
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.23), seeThrough(litMap(map)));
-      label.position.set(0.62, 0, side * 0.032);
+    for (const [side, arrow] of [[1, front], [-1, back]] as const) {
+      const word = translate(key).toUpperCase();
+      const text = arrow === '→' ? `${word} ${arrow}` : `${arrow} ${word}`;
+      const label = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.43), seeThrough(litMap(sign(text))));
+      label.position.z = side * 0.032;
       label.rotation.y = side > 0 ? 0 : Math.PI;
       board.add(label);
     }
     scene.add(board);
   });
 
+  let elapsed = 0;
   return (delta: number) => {
     turbine.rotation.z -= delta * 0.9;
     anemometer.rotation.y += delta * 2.2;
+    if (idea) {
+      elapsed += delta;
+      idea.rotation.y += delta * 0.8;
+      idea.position.y = ideaY + Math.sin(elapsed * 2.2) * 0.07;
+    }
   };
 }
